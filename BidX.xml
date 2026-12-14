@@ -11,12 +11,44 @@
    author="Aoric"
    id="ca5a6908048dad37ebee8987"
    language="Lua"
-   purpose="Show auctioned item in miniwin or main window"
+   purpose="Clickable auction and marketplace lists and announcements"
    save_state="y"
    date_written="2024-10-28 14:24:51"
    requires="5.07"
-   version="1.5"
+   version="2.10"
    >
+
+<description trim="y">
+<![CDATA[
+BidX - clickable auctions
+
+Makes Aardwolf's three auction systems easier to use. Item numbers in the lists
+and in the live auction announcements become links: click one to look at the
+item, or type the matching short command.
+
+The three systems:
+  Quick Auction        (game commands 'bid ...')    short commands: bxa
+  Remort Auction       (game commands 'rbid ...')   short commands: bxr
+  Aardwolf Marketplace (game commands 'lbid ...')   short commands: bxm
+
+Commands:
+  bxa <num> [amount]     look at Quick Auction item <num>      (same as 'bid <num>')
+  bxr <num> [amount]     look at Remort Auction item <num>     (same as 'rbid <num>')
+  bxm <num> [amount]     look at Marketplace item <num>        (same as 'lbid <num>')
+                         (with an amount it places that bid instead)
+  bx                     repeat the last look command
+  bx <amount>            bid <amount> on the item you looked at last, e.g. after
+                         'bxm 66144' type 'bx 5000' to send 'lbid 66144 5000'
+  bxhelp | bx help | bx ?   show this help
+
+What gets clickable (automatic):
+  - the item numbers in 'bid', 'rbid' and 'lbid' lists
+  - the item number in live announcements ("Auction: ... is selling ...",
+    "has placed a bid ...", "Market: ... has bid ...")
+  - the 'You can use 'lbid N' ...' hint lines
+
+]]>
+</description>
 
 </plugin>
 
@@ -28,11 +60,11 @@
    group="auction"
    name="lbid_num_hist_from_note"
    enabled="y"
-   match="^(\| )?command \'(?P<cmdline>(?P<cmd>\w+?) (?P<num>\d+?) (?P<hist>\w+?))\' will show the bidding history if the auction(\s+)?$"
+   match="^(\|\s)?command \'(?P<cmdline>(?P<cmd>\w+?) (?P<num>\d+?) (?P<hist>\w+?))\' will show the bidding history if the auction(\s+)?$"
    regexp="y"
    send_to="12"
    omit_from_output="y"
-   script="hlink_lbid_num_from_note"
+   script="OnCreateLinkFromNote"
    sequence="600"
   >
   </trigger>
@@ -41,11 +73,11 @@
    group="auction"
    name="lbid_num_from_note"
    enabled="y"
-   match="^(\| )?You can use \'(?P<cmdline>(?P<cmd>\w+?) (?P<num>\d+?))\' to check if the auction is still active and the(\s+)?$"
+   match="^(\|\s)?You can use \'(?P<cmdline>(?P<cmd>\w+?) (?P<num>\d+?))\' to check if the auction is still active and the(\s+)?$"
    regexp="y"
    send_to="12"
    omit_from_output="y"
-   script="hlink_lbid_num_from_note"
+   script="OnCreateLinkFromNote"
    sequence="600"
   >
   </trigger>
@@ -54,7 +86,7 @@
    group="auction"
    name="end_line_rbid_list"
    enabled="y"
-   match="^(?:[ ]+)?\[ Remort Auction\, Inc\. \(TM\) \- Current List of Inventory \]$"
+   match="^(?:\s+)?\[ Remort Auction\, Inc\. \(TM\) \- Current List of Inventory \]$"
    regexp="y"
    send_to="12"
    omit_from_output="n"
@@ -102,7 +134,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Remort Auction\: (?P<seller>\w+?) is (?P<action>\w+?) a level (?P<level>\d+?) (?P<item_desc>.+?) \(Num (?P<num>\d+?)\)\.$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -115,7 +147,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Auction\: (?P<seller>\w+?) is (?P<action>\w+?) (?P<item_desc>.+?) \(Level (?P<level>\d+?)\, Num (?P<num>\d+?)\)\. Current bid is (?P<amount>.+?)\.$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -128,7 +160,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Auction\: (?P<bidder>\w+?) has placed a bid for (?P<amount>[\d,-]+?) (?P<currency>\w+?) on (?P<item_desc>.+?) \(Level (?P<level>\d+?)\, Num (?P<num>\d+?)\)\.$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -141,7 +173,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^(?:[ ]+)?(?P<num>\d+?)[ ]\-[ ](?P<seller>\w+?)(?:[ ]+)(?P<item_desc>.+?)(?:[ ]+)(?P<level>\d+?)(?:[ ]+)(?P<last_bid>[\d,-]+?)(?:[ ]+)(?P<time>.+?)$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_list"
+   script="OnCreateLinkFromList"
    omit_from_output="y"
    sequence="600"
   >
@@ -154,7 +186,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Market\: (?P<seller>\w+?) is (?P<action>\w+?) (?P<item_desc>.+?) \(Level (?P<level>\d+?)\, Num (?P<num>\d+?)\)\. Auction is for (?P<currency>\w+?)\.$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -167,7 +199,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Market\: (?P<bidder>\w+?) has[ ](proxy[ ]|)bid (?P<amount>[\d,-]+?) (?P<currency>\w+?) on (.+?) \(Level (?P<level>\d+?)\, Num (?P<num>\d+?)\)\.$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -180,7 +212,7 @@ SetVariable("cmd_used_auc_list", "lbid")
    match="^Market\: Bid of (?P<amount>[\d,-]+?) (?P<currency>\w+?) on (?P<item_desc>.+) \(Level (?P<level>\d+?)\, Num (?P<num>\d+?)\)$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_item"
+   script="OnCreateLinkFromAuction"
    omit_from_output="y"
    sequence="600"
   >
@@ -190,108 +222,15 @@ SetVariable("cmd_used_auc_list", "lbid")
    group="auction"
    name="lbid_list"
    enabled="y"
-   match="^(?:[ ]+)?(?P<num>\d+?)[ ](?P<item_desc>.+?)(?:[ ]+)(?P<level>\d+?)(?:[ ]+)(?P<currency>\*Gold|Gold|Qp|Tp)(?:[ ]+)(?P<last_bid>.+?)(?:[ ]+)(?P<bids>\d+?)(?:[ ]+)(?P<time_left>.+?)$"
+   match="^(?:[ ]+|\*)?(?P<num>\d+?)[ ](?P<item_desc>.+?)(?:[ ]+)(?P<level>\d+?)(?:[ ]+)(?P<currency>\*Gold|Gold|Qp|Tp)(?:[ ]+)(?P<last_bid>.+?)(?:[ ]+)(?P<bids>\d+?)(?:[ ]+)(?P<time_left>.+?)$"
    regexp="y"
    send_to="12"
-   script="hlink_auc_list"
+   script="OnCreateLinkFromList"
    omit_from_output="y"
    sequence="600"
   >
   </trigger>
 
-  <trigger
-   group="auction"
-   enabled="y"
-   match="Current bid on this item is * * (*)."
-   send_to="12"
-   sequence="550"
-  >
-  <send>
--- do something?
-  </send>
-  </trigger>
-
-  <trigger
-   group="auction"
-   enabled="y"
-   match="^There is no (auction|marketplace) item with that id\.$"
-   regexp="y"
-   send_to="12"
-   script="bx_disable_triggers"
-   sequence="540"
-  >
-  </trigger>
-
-  <trigger
-   group="auction"
-   enabled="y"
-   match="^(Remort |)?Auction\, Inc\. \(TM\) currently holds no inventory\.$"
-   regexp="y"
-   send_to="12"
-   script="bx_disable_triggers"
-   sequence="530"
-  >
-  </trigger>
-
-  <trigger
-   group="auction"
-   enabled="n"
-   keep_evaluating="y"
-   match="(^&amp;lt;)|^$"
-   name="auc_blank"
-   regexp="y"
-   send_to="12"
-   sequence="520"
-  >
-  <send>
-if (tonumber(GetVariable("capture_start")) == 0) and (tonumber(GetVariable("start_auc_line")) == 0) then
-  SetVariable("capture_start", 1)
-  
-  EnableTrigger("auc_line", true)
-  EnableTrigger("auc_body", true)
-  
-  -- print("start capturing...")
-
-elseif (tonumber(GetVariable("capture_start")) ~= 0) and (tonumber(GetVariable("start_auc_line")) ~= 0) then
-  SetVariable("capture_start", 0)
-  SetVariable("start_auc_line", 0)
-  
-  EnableTrigger("auc_line", false)
-  EnableTrigger("auc_body", false)
-  EnableTrigger("auc_blank", false)
-  
-  -- print("end capture!")
-end
-  </send>
-  </trigger>
-
-  <trigger
-   group="auction"
-   name="auc_line"
-   enabled="n"
-   keep_evaluating="y"
-   match="^\+\-{65}\+$"
-   regexp="y"
-   send_to="12"
-   script="save_info"
-   sequence="510"
-  >
-  <send>
-SetVariable("start_auc_line", 1)
-  </send>
-  </trigger>
-
-  <trigger
-   group="auction"
-   name="auc_body"
-   enabled="n"
-   keep_evaluating="y"
-   match="*"
-   send_to="12"
-   script="save_info"
-   sequence="500"
-  >
-  </trigger>
 </triggers>
 
 
@@ -303,13 +242,14 @@ SetVariable("start_auc_line", 1)
    match="bxr *"
    enabled="y"
    send_to="12"
-   script="bx_ready_triggers"
    sequence="300"
   >
   <send>
-local cmd = "rbid " .. %1
+local arg = "%1"
+local cmd = "rbid " .. arg
 Execute(cmd)
-SetVariable("last_cmd", cmd)
+-- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
+SetVariable("last_cmd", "rbid " .. (arg:match("^%s*(%d+)") or arg))
   </send>
   </alias>
 
@@ -318,13 +258,14 @@ SetVariable("last_cmd", cmd)
    match="bxa *"
    enabled="y"
    send_to="12"
-   script="bx_ready_triggers"
    sequence="300"
   >
   <send>
-local cmd = "bid " .. %1
+local arg = "%1"
+local cmd = "bid " .. arg
 Execute(cmd)
-SetVariable("last_cmd", cmd)
+-- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
+SetVariable("last_cmd", "bid " .. (arg:match("^%s*(%d+)") or arg))
   </send>
   </alias>
 
@@ -333,13 +274,14 @@ SetVariable("last_cmd", cmd)
    match="bxm *"
    enabled="y"
    send_to="12"
-   script="bx_ready_triggers"
    sequence="300"
   >
   <send>
-local cmd = "lbid " .. %1
+local arg = "%1"
+local cmd = "lbid " .. arg
 Execute(cmd)
-SetVariable("last_cmd", cmd)
+-- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
+SetVariable("last_cmd", "lbid " .. (arg:match("^%s*(%d+)") or arg))
   </send>
   </alias>
 
@@ -349,8 +291,19 @@ SetVariable("last_cmd", cmd)
    regexp="y"
    enabled="y"
    send_to="12"
-   script="bx_display_item_or_bid_amount"
+   script="OnDisplayItemOrAmount"
    sequence="200"
+  >
+  </alias>
+
+  <alias
+   group="auction"
+   match="^(?:bx[ ]+(?:help|\?)|bxhelp)$"
+   regexp="y"
+   enabled="y"
+   send_to="12"
+   script="bx_help"
+   sequence="50"
   >
   </alias>
 </aliases>
@@ -359,8 +312,6 @@ SetVariable("last_cmd", cmd)
 <!--  Variables  -->
 
 <variables>
-  <variable name="start_auc_line">0</variable>
-  <variable name="capture_start">0</variable>
   <variable name="last_cmd"></variable>
   <variable name="cmd_used_auc_list"></variable>
 </variables>
@@ -370,32 +321,42 @@ SetVariable("last_cmd", cmd)
 
 <script>
 <![CDATA[
+-- old saved variables of 1.x (its list capture is gone)
+for _, k in ipairs({ "start_auc_line", "capture_start" }) do DeleteVariable(k) end
 
-local t_data = {}
-
-function bx_ready_triggers()
-  SetVariable("start_auc_line", 0)
-  SetVariable("capture_start", 0)
-  
-  EnableTrigger("auc_blank", true)
+-- 2.10: writes the line with the item number as a link, keeping all the text around it.
+-- Only the whole number counts ("Num 2" must not link the "2" inside "level 201"); with
+-- after = "Num " only the number after it. Lines can come as one colour run or several.
+local function tell_with_link(styles, num, cmd_line, after)
+  local done, prev = false, ""
+  for _, v in ipairs(styles) do
+    local fg, bg = RGBColourToName(v.textcolour), RGBColourToName(v.backcolour)
+    local s, e
+    if not done then
+      local pat = "%f[%d]" .. num .. "%f[%D]"
+      if after then
+        s, e = v.text:find(after .. pat, 1)
+        if s then s = e - #num + 1
+        elseif prev:find(after .. "$") then s, e = v.text:find("^" .. pat) end   -- "Num " ended the run before
+      else
+        s, e = v.text:find(pat)
+      end
+    end
+    if s then
+      if s > 1 then ColourTell(fg, bg, v.text:sub(1, s - 1)) end
+      Hyperlink(cmd_line, num, "click the link or type " .. cmd_line, fg, bg, 0)
+      if e < #v.text then ColourTell(fg, bg, v.text:sub(e + 1)) end
+      done = true
+    else
+      ColourTell(fg, bg, v.text)
+    end
+    prev = v.text
+  end
+  Note("")
 end
 
-function bx_disable_triggers()
-   SetVariable("capture_start", 0)
-   SetVariable("start_auc_line", 0)
-
-   EnableTrigger("auc_line", false)
-   EnableTrigger("auc_body", false)
-   EnableTrigger("auc_blank", false)
-end
-
-function save_info(name, line, wildcards, styles)
-  table.insert(t_data, styles)
-end
-
-function hlink_auc_item(name, line, wildcards, styles)
-  local cmd_line = ""
-
+function OnCreateLinkFromAuction(name, line, wildcards, styles)
+  local cmd_line
   if (string.match(name, "lbid")) then
     cmd_line = "bxm " .. wildcards.num
   elseif (string.match(name, "rbid")) then
@@ -403,28 +364,10 @@ function hlink_auc_item(name, line, wildcards, styles)
   else
     cmd_line = "bxa " .. wildcards.num
   end
-
-  local is_done_checking_level = false
-  local is_done_checking_num = false
-  
-  for _, v in ipairs(styles) do
-    local text_color = RGBColourToName(v.textcolour)
-    local text_bgcolor = RGBColourToName(v.backcolour)
-
-    if (not is_done_checking_level) and (string.match(v.text, wildcards.level)) then
-      ColourTell(text_color, text_bgcolor, v.text)
-      is_done_checking_level = true
-    elseif (not is_done_checking_num) and (string.match(v.text, wildcards.num)) then
-      Hyperlink(cmd_line, v.text, "click the link or type " .. cmd_line, text_color, text_bgcolor, 0)
-      is_done_checking_num = true
-    else
-      ColourTell(text_color, text_bgcolor, v.text)
-    end
-  end
-  Note()
+  tell_with_link(styles, wildcards.num, cmd_line, "Num ")
 end
 
-function hlink_lbid_num_from_note(name, line, wildcards, styles)
+function OnCreateLinkFromNote(name, line, wildcards, styles)
   local cmd_line = wildcards.cmdline
   
   for _, v in ipairs(styles) do
@@ -437,47 +380,24 @@ function hlink_lbid_num_from_note(name, line, wildcards, styles)
       ColourTell(text_color, text_bgcolor, v.text)
     end
   end
-  Note()
+  Note("")
 end
 
-function hlink_auc_list(name, line, wildcards, styles)
-  local num = tonumber(wildcards.num)
-  local cmd_used_to_list_auc_items = GetVariable("cmd_used_auc_list")
-  local cmd_line = ""
-
-  if cmd_used_to_list_auc_items == "rbid" then
-    cmd_line = "bxr " .. num
-  elseif cmd_used_to_list_auc_items == "bid" then
-    cmd_line = "bxa " .. num
-  elseif cmd_used_to_list_auc_items == "lbid" then
-    cmd_line = "bxm " .. num
-  else
+function OnCreateLinkFromList(name, line, wildcards, styles)
+  local cmd = ({ rbid = "bxr", bid = "bxa", lbid = "bxm" })[GetVariable("cmd_used_auc_list") or ""]
+  if not cmd then
     SetTriggerOption(name, "omit_from_output", "n")
     return
   end
-
-  local is_done_checking_bid_num = false
-
-  for _, v in ipairs(styles) do
-    local text_color = RGBColourToName(v.textcolour)
-    local text_bgcolor = RGBColourToName(v.backcolour)
-
-    if (not is_done_checking_bid_num) and (string.match(v.text, num)) then
-      -- check for spaces before the actual bid num
-      for w in string.gmatch(v.text, " ") do
-        ColourTell("", "", w)
-      end
-      Hyperlink(cmd_line, num, "click the link or type " .. cmd_line, text_color, text_bgcolor, 0)
-      is_done_checking_bid_num = true
-    else
-      ColourTell(text_color, text_bgcolor, v.text)
-    end    
-  end
-  Note()
+  tell_with_link(styles, wildcards.num, cmd .. " " .. wildcards.num)
 end
 
-function bx_display_item_or_bid_amount(name, line, wildcards, styles)
-  local cmd_line = (GetVariable("last_cmd"))
+function OnDisplayItemOrAmount(name, line, wildcards, styles)
+  local cmd_line = GetVariable("last_cmd") or ""
+  if cmd_line == "" then
+    ColourNote("silver", "", "[bidx] no previous item yet (use bxa/bxr/bxm <number> or click an item first)")
+    return
+  end
 
   if (wildcards[1] ~= "") then
     cmd_line = cmd_line .. " " .. wildcards[1]
@@ -485,6 +405,15 @@ function bx_display_item_or_bid_amount(name, line, wildcards, styles)
   Execute(cmd_line)
 end
 
+-- Prints this plugin's help (the text in its <description> block).
+function bx_help()
+  local text = GetPluginInfo(GetPluginID(), 3) or ""
+  ColourNote("cyan", "", "BidX " .. tostring(GetPluginInfo(GetPluginID(), 19)))
+  for line in (text .. "\n"):gmatch("(.-)\r?\n") do
+    ColourNote((line:match("^%S.*:$") or line:match("^%u%u%u")) and "cyan" or "silver", "", line)
+  end
+end
 ]]>
 </script>
+
 </muclient>
