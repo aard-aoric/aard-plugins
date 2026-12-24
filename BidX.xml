@@ -15,7 +15,7 @@
    save_state="y"
    date_written="2024-10-28 14:24:51"
    requires="5.07"
-   version="2.10"
+   version="2.11"
    >
 
 <description trim="y">
@@ -248,8 +248,7 @@ SetVariable("cmd_used_auc_list", "lbid")
 local arg = "%1"
 local cmd = "rbid " .. arg
 Execute(cmd)
--- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
-SetVariable("last_cmd", "rbid " .. (arg:match("^%s*(%d+)") or arg))
+remember_item(cmd)
   </send>
   </alias>
 
@@ -264,8 +263,7 @@ SetVariable("last_cmd", "rbid " .. (arg:match("^%s*(%d+)") or arg))
 local arg = "%1"
 local cmd = "bid " .. arg
 Execute(cmd)
--- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
-SetVariable("last_cmd", "bid " .. (arg:match("^%s*(%d+)") or arg))
+remember_item(cmd)
   </send>
   </alias>
 
@@ -280,8 +278,7 @@ SetVariable("last_cmd", "bid " .. (arg:match("^%s*(%d+)") or arg))
 local arg = "%1"
 local cmd = "lbid " .. arg
 Execute(cmd)
--- remember only the item (not an amount) so that 'bx' plus an amount can bid on it later
-SetVariable("last_cmd", "lbid " .. (arg:match("^%s*(%d+)") or arg))
+remember_item(cmd)
   </send>
   </alias>
 
@@ -355,6 +352,24 @@ local function tell_with_link(styles, num, cmd_line, after)
   Note("")
 end
 
+-- the short command of each game command: it sends the command and remembers the item for 'bx'
+local SHORT_CMD = { rbid = "bxr", bid = "bxa", lbid = "bxm" }
+
+-- "lbid 66144 history" -> "bxm 66144 history"; nil for a command that has no short one
+function short_command(cmd)
+  local verb, rest = tostring(cmd or ""):match("^(%a+)(%s+%d+.*)$")
+  return SHORT_CMD[verb] and (SHORT_CMD[verb] .. rest)
+end
+
+-- Remembers the item of a bid / rbid / lbid command (not an amount or 'history') so that
+-- 'bx' re-shows it and 'bx <amount>' bids on it.
+function remember_item(cmd)
+  local verb, num = tostring(cmd or ""):match("^(%a+)%s+(%d+)")
+  if SHORT_CMD[verb] then
+    SetVariable("last_cmd", verb .. " " .. num)
+  end
+end
+
 function OnCreateLinkFromAuction(name, line, wildcards, styles)
   local cmd_line
   if (string.match(name, "lbid")) then
@@ -367,15 +382,18 @@ function OnCreateLinkFromAuction(name, line, wildcards, styles)
   tell_with_link(styles, wildcards.num, cmd_line, "Num ")
 end
 
+-- 2.11: the hint links run the short command ('lbid 5' -> 'bxm 5'), not the bare game command,
+-- so that 'bx' remembers the item.
 function OnCreateLinkFromNote(name, line, wildcards, styles)
   local cmd_line = wildcards.cmdline
-  
+  local link = short_command(cmd_line) or cmd_line
+
   for _, v in ipairs(styles) do
     local text_color = RGBColourToName(v.textcolour)
     local text_bgcolor = RGBColourToName(v.backcolour)
 
     if (string.match(v.text, cmd_line)) then
-      Hyperlink(cmd_line, v.text, "click the link or type " .. cmd_line, text_color, text_bgcolor, 0)
+      Hyperlink(link, v.text, "click the link or type " .. link, text_color, text_bgcolor, 0)
     else
       ColourTell(text_color, text_bgcolor, v.text)
     end
@@ -384,7 +402,7 @@ function OnCreateLinkFromNote(name, line, wildcards, styles)
 end
 
 function OnCreateLinkFromList(name, line, wildcards, styles)
-  local cmd = ({ rbid = "bxr", bid = "bxa", lbid = "bxm" })[GetVariable("cmd_used_auc_list") or ""]
+  local cmd = SHORT_CMD[GetVariable("cmd_used_auc_list") or ""]
   if not cmd then
     SetTriggerOption(name, "omit_from_output", "n")
     return

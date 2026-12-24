@@ -21,3 +21,6 @@ announcements clickable, with short commands for looking and bidding:
 2.10 fixes the 1.5 bugs: `bxa/bxr/bxm` with an amount (or anything but a number) raised a Lua error,
 `bx` before looking at anything raised a Lua error, live announcement lines in one colour got no link,
 and your own Marketplace items (`*`) were not linked.
+
+2.11: clicking `lbid N` in the Marketplace hint lines ("You can use 'lbid N' ...") now runs `bxm N`,
+so `bx` and `bx <amount>` use that item (before, they kept the item you looked at earlier).
