@@ -1,0 +1,682 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!DOCTYPE muclient>
+<!-- TextWindowX: reusable themed text miniwindow service. Usage docs are at the top of the script section. -->
+
+<muclient>
+<plugin
+   name="TextWindowX"
+   author="Aoric"
+   id="7ec8ab3ef1c712084b430e1e"
+   language="Lua"
+   purpose="Reusable themed text miniwindow other plugins can call (PPI)"
+   date_written="2026-10-03 14:30:00"
+   requires="5.07"
+   version="1.32"
+   save_state="y"
+   sequence="-100"
+>
+<description trim="y">
+<![CDATA[
+TextWindowX - reusable text miniwindow for other plugins
+
+A themed, scrollable, resizable text window that any plugin can open, fill and
+close by name. It is the window code of Aardwolf's in-game help window turned
+into a service: colours, clickable links, text selection, copy to clipboard,
+a right-click menu, and a remembered size and position. You (the player) can
+restyle each window without touching the plugin that opened it.
+
+Commands (type them in the game):
+  twin                   show this help (also: twin help)
+  twin list              list the open windows
+  twin close <name|all>  close a window
+  txclose [name]         close that window, or every open window with no name
+  twin clear <name>      empty a window
+  twin copy <name>       copy a window's text to the clipboard
+  twin get <name>        show the settings saved for a window
+  twin set <name> <setting> <value>   change a setting
+  twin reset <name>      forget a window's saved settings, size and position
+  twin move <name> <x> <y>   put the window at that screen position (left, top).
+                         +n or -n moves it by that much instead: twin move mywin +50 -20
+  twin size <name> <w> <h>   set the window size in pixels (+n / -n = relative)
+                         Both are saved; with no numbers they show the current position
+                         and size. (The mouse also works while 'aard layout lock' is on,
+                         unless the window's lock setting says otherwise - see below.)
+  twin front <name>      bring a window in front of every other window (also: twin raise)
+  twin back <name>       send a window behind every other window (also: twin lower)
+                         (the game's Miniwindow_Z_Order_Monitor plugin keeps the order and saves it)
+
+Settings for 'twin set' (they override what the plugin asks for):
+  font <name>            font, default: your output font
+  size <number>          font size, default: your output font size
+  max_lines <number>     lines kept in the window, default 2000
+  line_spacing <number>  extra space between lines
+  padding <number>       space around the text
+  transparent on|off     see-through background, default off
+  wrap on|off            wrap long lines, default on
+  fit on|off             size the window to its text when it first opens,
+                         default on
+  refit on|off           also resize to the text every time it is refilled,
+                         keeping the position (default off; some plugins turn
+                         it on)
+  fit_width on|off       size only the WIDTH to the text (the height stays as
+                         it is); with refit on it follows the text every time
+                         it is refilled or grows (default off)
+  fit_height on|off      size only the HEIGHT to the text (the width stays as you
+                         set it; for a window of buttons that wrap to the width)
+  min_cols <number>      with fit_height: the narrowest the window may be, in characters
+                         (e.g. so a row of buttons does not wrap)
+  min_lines <number>     with fit_height: the height is yours (drag it), but never
+                         less than this many lines (e.g. all of its buttons); with
+                         scrollable on it may be shorter: the rest scrolls
+  max_cols <number>      with fit_width: widest the window may get, counted in
+                         characters of the window's font (default: the screen)
+  scrollable on|off      scroll bar (and mouse-wheel scrolling), default on;
+                         your setting wins over the plugin's (some plugins turn it off)
+  click on|off           a click sound on every link you click, default on (1.31;
+                         'sfx click' when you have an sfx command, else sounds/twin_click.wav)
+  close_char <char>      character on the close button, default x
+  bold_title on|off      bold title and close button, default on
+  help <command>         what the "?" button in the title bar runs (a plugin sets it to its own
+                         help, e.g. mywin help; default: twin help). 'off' hides the button.
+  help_label <char>      the character on that button, default ? (e.g. * for a menu)
+  remember_position on|off   keep your size/position, default on
+  lock off|on|layout     whether the mouse may drag and resize the window.
+                         off (default): always, even while 'aard layout lock' is on.
+                         on: never (twin move/size still work).
+                         layout: follow 'aard layout lock' like the other windows.
+
+  Examples:  twin set bidx size 11      twin set bidx refit off
+             twin set mywin scrollable on (or scrollable=on, =true/false also work)
+             twin set bidx font Consolas
+
+The window's right-click menu also has: print contents to the main window, copy
+contents to the clipboard, clear window, change font (this window only, saved like
+'twin set <name> font/size'), remember position.
+
+FOR PLUGIN AUTHORS
+  Use it through PPI (plugin-to-plugin interface):
+    require "ppi"
+    local tw = ppi.Load("7ec8ab3ef1c712084b430e1e")     -- nil if not installed
+    tw.Show("mywin", { title = "My Window", lines = {
+      "@Rcoloured @Gtext using Aardwolf @-codes",
+      { { text = "[click]", textcolour = 0xFFFF00, command = "score" } },
+    } })
+    tw.Append("mywin", { "one more line" })
+    tw.Clear("mywin")   tw.Close("mywin")
+
+  Functions: Show(name, spec), Append(name, lines, spec), Clear(name),
+  Close(name), Exists(name), Configure(name, opts), GetText(name), List(),
+  Version(), SetTitle(name, title), Cols(name) (how many characters of the window's font fit
+  across its text area; nil when it is closed), Rows(name) (how many lines fit down it). When you finish resizing a window with the
+  mouse (or twin size), the plugin broadcasts message 7201 with the window's name. A line can be an @-coded string, or a list of style runs
+  ({text, textcolour, backcolour, bold}); a run can be a link with command (typed
+  as if by you), send (straight to the game), url, call ({plugin, func, arg})
+  or lua, plus a hint (tooltip). The spec accepts title, scroll ("top" or
+  "bottom"), left/top/width/height, fit, refit, close_char, bold_title and the
+  other settings above. help_menu = a list of {label, command, checked} (label "-" = a
+  line) turns the title bar's help button into a menu: the picked item's command runs.
+  menu = the same kind of list, put at the top of the window's right-click menu (1.29). The full reference is in the comment at the top of the
+  script section of TextWindowX.xml.
+]]>
+</description>
+
+</plugin>
+
+<aliases>
+<alias
+   match="^twin(?:\s+(.*?))?\s*$"
+   enabled="y"
+   regexp="y"
+   sequence="100"
+   ignore_case="y"
+   send_to="12"
+   script="OnTwinCommand"
+>
+</alias>
+<alias
+   match="^txclose(?:\s+(\S+))?\s*$"
+   enabled="y"
+   regexp="y"
+   sequence="100"
+   ignore_case="y"
+   send_to="12"
+   script="OnTxClose"
+>
+</alias>
+</aliases>
+
+<script>
+<![CDATA[
+--[==[
+  TextWindowX - reusable themed text miniwindow service for other plugins.
+
+  Extracted/generalised from the build_window() function of aard_ingame_help_window.
+  Windows are identified by a name you choose, so several plugins (or one plugin)
+  can each have their own window. Look/size/position are remembered per window and
+  can be customised by the player (twin set ...) without touching the caller.
+
+  ---------------------------------------------------------------------------
+  QUICK START (from another plugin)
+  ---------------------------------------------------------------------------
+
+    require "ppi"
+    local TW_ID = "7ec8ab3ef1c712084b430e1e"
+    local tw
+
+    function OnPluginListChanged()
+      tw = ppi.Load(TW_ID)          -- nil if TextWindowX is not installed
+    end
+
+    -- replace the window contents (creates the window if needed)
+    tw.Show("mywin", {
+      title = "My Window",
+      lines = {
+        "@WPlain @Rcoloured @Gtext using Aardwolf @-codes",
+        { text = "@YClick @Cme", links = { {start=7, stop=8, command="look"} } },
+        { { text = "styles: ", textcolour = 0xFFFFFF },
+          { text = "[click]",  textcolour = 0xFFFF00, command = "score", hint = "send 'score'" } },
+      },
+    })
+
+    tw.Append("mywin", { "one more line" })   -- add lines (auto-scrolls if at bottom)
+    tw.Append("mywin", lines, { scroll = "top" })   -- open window: show the first line
+    tw.Clear("mywin")
+    tw.Close("mywin")
+
+  ---------------------------------------------------------------------------
+  EXPOSED FUNCTIONS (all via PPI; each returns ok, [err])
+  ---------------------------------------------------------------------------
+
+    Show(name, spec)        replace contents and (re)open the window
+    Append(name, lines, spec)  add lines; spec.create=false => don't open a closed window
+    Clear(name)             empty the window
+    Close(name)             close the window
+    Exists(name)            -> true if window is currently open
+    Configure(name, opts)   persist look/behaviour options (same keys as 'twin set')
+    GetText(name)           -> plain text of the window contents
+    List()                  -> array of open window names
+    Version()               -> version string
+    SetTitle(name, title)   change the title of an open window (only the title bar is redrawn)
+
+  LINE FORMATS (an entry of spec.lines / the lines argument)
+
+    "string"                        Aardwolf colour codes (@R, @x123 ...); "\n" splits lines
+    { text="@Rstr", links={...} }   colour-coded string plus explicit links
+    { styles={...}, links={...} }   style runs plus explicit links
+    { {text=,textcolour=,backcolour=,[link keys]}, ... }   bare array of style runs
+
+  A style run may carry link keys; the link then covers exactly that run:
+    command = "kill rat"     run through Execute() (aliases work, like typing it)
+    send    = "kill rat"     Send() directly to the MUD
+    url     = "https://..."  open in browser
+    call    = {plugin="id", func="Name", arg="text"}   CallPlugin()
+    lua     = "code"         Lua run inside TextWindowX
+    hint    = "tooltip"      (alias: label)
+  Explicit links ({start=,stop=} 1-based inclusive character positions in the
+  plain text) take the same keys.
+
+  SPEC / OPTIONS (Show/Configure; "user keys" can be overridden by the player)
+
+    title, title_align("center"), closeable(true), resizeable(true), scrollable(true),
+    selectable(true), copyable(true), url_links(true), close_tooltip,
+    scroll("top" | "bottom")                       where to scroll after Show
+    left, top, width, height                       explicit position/size (first open)
+    max_width, max_height                          cap used when fitting
+    bring_to_front(true)
+    close_char("x")                                character shown on the close button
+    bold_title(true)                               bold title text and close button
+    user keys: font, size, max_lines(2000), line_spacing, padding, transparent(false),
+               wrap(true), fit(true = size window to contents), refit(false = also
+               resize to contents on every Show, keeping position), remember_position(true),
+               fit_width(false = fit only the width, keep the height; with refit the width
+               also follows Append), fit_height(false = fit only the height, keep the width; min_cols = narrowest width in characters;
+               min_lines = the height stays as dragged, never fewer lines than this),
+               max_cols(nil = widest allowed in characters of the font),
+               lock("off" = mouse drag/resize always works, "on" = never, "layout" = follow
+               'aard layout lock')
+
+  Priority: defaults < caller spec < player/Configure settings.
+--]==]
+
+-- The text windows only draw a bold run in a bold font when MUSHclient's "Show bold" output option is on
+-- (off by default, and turning it on would change the main window too). This plugin has its own Lua state,
+-- so answering "on" here only affects the windows drawn by this plugin: runs with bold = true come out bold.
+local real_GetOption = GetOption
+function GetOption(name)
+   if name == "show_bold" then return 1 end
+   return real_GetOption(name)
+end
+
+require "aardwolf_colors"
+require "themed_miniwindows"
+require "ppi"
+require "json"
+
+local VERSION = "1.32"
+local DIR = GetPluginInfo(GetPluginID(), 20)
+dofile(DIR .. "colored_print.lua")   -- 1.18: messages use the shared printers ("[twin] ...")
+-- 1.28: the window handling (title bar buttons, mouse lock, saved settings, twin move/size/set ...) is in a shared file
+local wx = dofile(DIR .. "windowx_common.lua")
+
+local content = {}   -- name -> array of {styles=, links=} so a window can be rebuilt
+local build          -- the window builder, further down
+
+wx.setup{
+   tag = "twin", prefix = "twx_",
+   defaults = {
+      scrollable = true, selectable = true, copyable = true, url_links = true, wrap = true, max_lines = 2000,
+      fit = true, refit = false, scroll = "top", click = true,
+   },
+   -- options the player may override with 'twin set' / Configure() (the common ones are in windowx_common.lua)
+   user_keys = {
+      max_lines = "number", line_spacing = "number", wrap = "boolean", fit = "boolean", refit = "boolean", scrollable = "boolean",
+      fit_width = "boolean", fit_height = "boolean", min_cols = "number", min_lines = "number", max_cols = "number",
+      click = "boolean",
+   },
+   rebuild = function(name, o) build(name, o, content[name]) end,
+}
+local windows, last_opts, DEFAULTS, RESIZED = wx.windows, wx.last_opts, wx.DEFAULTS, wx.RESIZED
+local is_open, resolve_opts = wx.is_open, wx.resolve_opts
+Close, Exists, Configure, List, SetTitle = wx.Close, wx.Exists, wx.Configure, wx.List, wx.SetTitle
+
+DeleteVariable("lockdebug")   -- 1.11: 'twin lockdebug' is gone
+
+-- ---------------------------------------------------------------- helpers
+
+-- 1.31: a link's code runs in this plugin: the click first (not for a url: that text is the address itself)
+function twx_click(name)
+   local o = last_opts[name]
+   if o and o.click == false then return end
+   wx.click()
+end
+
+local function make_link(spec, start, stop, name)
+   local code = wx.link_code(spec)
+   if not code then return nil end
+   if name and not spec.url then code = string.format("twx_click(%q); ", name) .. code end
+   local label = spec.hint or spec.label
+   if (not label) and (spec.command or spec.send) then
+      label = "Click to send: " .. tostring(spec.command or spec.send)
+   end
+   return { text = code, start = start, stop = stop, label = label }
+end
+
+-- Turn one caller-supplied line into {styles=, links=}
+local function normalize(line, name)
+   local styles, links, extra = nil, {}, nil
+   if type(line) == "table" then
+      if line.styles then
+         styles, extra = line.styles, line.links
+      elseif line.text then
+         styles, extra = ColoursToStyles(tostring(line.text)), line.links
+      else
+         styles = line
+      end
+   else
+      styles = ColoursToStyles(tostring(line))
+   end
+
+   -- an empty line ({} or "") can't be converted to multiline styles: use a blank run
+   if type(styles) ~= "table" or #styles == 0 then
+      styles = { { text = " ", textcolour = 12632256, backcolour = 0 } }
+   end
+
+   local pos = 1
+   for _, run in ipairs(styles) do
+      run.text = tostring(run.text or "")
+      local len = #run.text
+      if len > 0 then
+         local l = make_link(run, pos, pos + len - 1, name)
+         if l then table.insert(links, l) end
+         pos = pos + len
+      end
+   end
+   for _, l in ipairs(extra or {}) do
+      local made = make_link(l, l.start, l.stop, name)
+      if made then table.insert(links, made) end
+   end
+   return { styles = styles, links = links }
+end
+
+local function normalize_all(lines, name)
+   local out = {}
+   for _, line in ipairs(lines or {}) do
+      if type(line) == "string" then
+         for part in (line .. "\n"):gmatch("(.-)\r?\n") do
+            table.insert(out, normalize(part, name))
+         end
+      else
+         table.insert(out, normalize(line, name))
+      end
+   end
+   return out
+end
+
+local function store(name, entries, max_lines)
+   content[name] = content[name] or {}
+   for _, e in ipairs(entries) do table.insert(content[name], e) end
+   while #content[name] > (max_lines or 2000) do table.remove(content[name], 1) end
+end
+
+local function scroll_bottom(w)
+   w:set_scroll(w.textrect.num_wrapped_lines)
+end
+
+-- Without a scroll bar the resize grip (bottom right triangle) is drawn on top of the text,
+-- and every text repaint wipes it: scrolling, a click, the mouse wheel, and moving the mouse
+-- off a link (the text library redraws the text then, not the frame). So this window's text
+-- draw also redraws the grip, whatever caused it. (With a scroll bar the grip sits under the
+-- bar, outside the text.)
+local function keep_grip(w)
+   if w.scrollbar or not w.resizer_type then return end
+   local tr = w.textrect
+   local text_draw = tr.draw
+   tr.draw = function(self, ...)
+      local a, b = text_draw(self, ...)
+      Theme.DrawResizeTag(w.id, w.resizer_type)
+      return a, b
+   end
+end
+
+-- ---------------------------------------------------------------- window build
+local function copy_to_clipboard(name)
+   local w = windows[name]
+   if not is_open(name) then return end
+   local plain = {}
+   for _, line in ipairs(w:get_styles()) do
+      table.insert(plain, strip_colours_from_styles(line))
+   end
+   SetClipboard(table.concat(plain, "\r\n"))
+   print_action("twin", "Window '" .. name .. "' copied to clipboard.")
+end
+
+local function print_to_main(name)
+   if not is_open(name) then return end
+   for _, line in ipairs(windows[name]:get_styles()) do
+      AnsiNote(stylesToANSI(line))
+   end
+end
+
+-- Width-only fit: as wide as the longest line (or the title, if wider), but no wider than max_cols
+-- characters of the window's font and no wider than max_width / the screen. The height is kept.
+local function fit_width_only(w, o)
+   local widest = 0
+   for _, styles in ipairs(w:get_styles()) do
+      widest = math.max(widest, w:text_width(styles))
+   end
+   if o.max_cols and o.max_cols > 0 then
+      widest = math.min(widest, w:text_width(string.rep("0", o.max_cols)))
+   end
+   if o.title and w.title_font then
+      -- the title bar needs room for the title and the close button
+      widest = math.max(widest, WindowTextWidth(w.id, w.title_font, tostring(o.title)) + 52)
+   end
+   w:fit_size(widest, nil, o.max_width or (GetInfo(281) - 20), nil)
+end
+
+-- the text area's width in pixels: fit_size's width sum backwards
+local function inner_width(w)
+   return w.width - (w.textrect.padding * 2) - (w.bodyleft * 2) - 1 - (w.scrollbar and Theme.RESIZER_SIZE or 0)
+end
+
+-- Fit the window to its text again (width only, or width and height) and keep it on screen: it grows down/right from its corner
+local function refit(w, o)
+   if o.fit_width then
+      fit_width_only(w, o)
+   elseif o.fit_height then
+      -- 1.20: never narrower than min_cols (a mouse resize changes the width a little too: a row of buttons wrapped)
+      local need = (o.min_cols and o.min_cols > 0) and w:text_width(string.rep("0", o.min_cols)) or 0
+      if need > inner_width(w) then w:fit_size(need, nil, o.max_width or (GetInfo(281) - 20), nil) end
+      -- 1.21: and the mouse cannot drag it narrower either (themed_miniwindows stops a resize at min_drag_width; default 100 px)
+      if need > 0 then w.min_drag_width = w.width - inner_width(w) + need end
+      if o.min_lines and o.min_lines > 0 and o.scrollable then
+         -- 1.27 (desktop Murmur: 'twin set <name> scrollable on' + fit off, the height grew back when dragged
+         -- shorter): a scrollable window's height is all the player's: shorter than min_lines, the rest scrolls
+      elseif o.min_lines and o.min_lines > 0 then
+         -- 1.22: the height is the player's (on a phone: room below the buttons), never fewer lines than min_lines
+         local tr, max_h = w.textrect, o.max_height or (GetInfo(280) - 80)
+         local need_h = math.min(max_h, tr.line_height * o.min_lines + tr.padding * 3 + w.bodytop)
+         if w.height < need_h then w:fit_size(nil, o.min_lines, nil, max_h) end
+         w.min_drag_height = need_h
+      else
+         w:fit_size(nil, w.textrect.num_wrapped_lines, nil, o.max_height or (GetInfo(280) - 80))
+      end
+   else
+      w:fit_contents(o.max_width or (GetInfo(281) - 20), o.max_height or (GetInfo(280) - 80))
+   end
+   local left, top = WindowInfo(w.id, 10), WindowInfo(w.id, 11)
+   if left and top then
+      local new_left = math.max(0, math.min(left, GetInfo(281) - w.width))
+      local new_top = math.max(0, math.min(top, GetInfo(280) - w.height))
+      if new_left ~= left or new_top ~= top then
+         WindowPosition(w.id, new_left, new_top, 12, 18)
+      end
+   end
+end
+
+local function build_window(name, o, entries)
+   local id = wx.win_id(name)
+   local old = windows[name]
+   if old and old.id then old:delete() end
+
+   local placed = GetVariable("placed_" .. id) == "1"
+   wx.ensure_size_vars(id, o, 400, 200)
+
+   -- Created at default size and hidden, then fitted and shown (same trick as
+   -- the in-game help window: no visible jumping around).
+   local w = ThemedTextWindow(
+      id,
+      o.left or 0, o.top or 0,
+      o.width or 400, o.height or 200,
+      o.title or name,
+      o.title_align,
+      o.closeable,
+      o.resizeable,
+      o.scrollable,
+      o.selectable,
+      o.copyable,
+      o.url_links,
+      o.wrap,
+      nil, nil,                                    -- title font name/size
+      o.font or GetAlphaOption("output_font_name"),
+      o.size or GetOption("output_font_height"),
+      o.max_lines,
+      o.padding,
+      true,                                        -- defer_showing
+      o.transparent,
+      o.line_spacing,
+      o.close_tooltip or ("Close window (twin close " .. name .. ")"),
+      { preprocess = { mousedown = wx.drag_mousedown } }   -- see "mouse lock" in windowx_common.lua
+   )
+   wx.dress(w, name, o)
+   keep_grip(w)
+   wx.add_menu(name, w, o, {
+      { "Print Contents To Main Output", function() print_to_main(name) end },
+      { "Copy Contents To Clipboard", function() copy_to_clipboard(name) end },
+      { "Clear Window", function() Clear(name) end },
+   })
+
+   for _, e in ipairs(entries or {}) do
+      w:add_text(e.styles, false, e.links)
+   end
+
+   if o.remember_position and placed then
+      -- keep the player's position; optionally still resize to the new contents
+      if o.refit then refit(w, o) end
+   else
+      if o.fit then
+         w:fit_contents(o.max_width or (GetInfo(281) - 20), o.max_height or (GetInfo(280) - 80))
+      elseif o.fit_width then
+         if o.width and o.height then
+            w:resize(o.width, o.height)
+         end
+         fit_width_only(w, o)
+      elseif o.width and o.height then
+         w:resize(o.width, o.height)
+      end
+      wx.first_place(w, o, id)
+   end
+
+   if o.scroll == "bottom" then
+      scroll_bottom(w)
+   else
+      w:set_scroll(1)
+   end
+   w:show()
+   if o.bring_to_front then w:bring_to_front() end
+   return w
+end
+build = build_window
+
+function OnPluginInstall()
+   wx.install()
+end
+
+-- ---------------------------------------------------------------- public API
+
+function Show(name, spec)
+   spec = spec or {}
+   local o = resolve_opts(name, spec)
+   local entries = normalize_all(spec.lines, name)
+   content[name] = nil
+   store(name, entries, o.max_lines)
+   if is_open(name) and wx.same_opts(o, last_opts[name]) then
+      -- 1.17: open with the same options: new text in place. Deleting and building it again made the window flicker (a window
+      -- refreshed every few seconds); the place and size the player gave it stay (refit/fit still fit the text)
+      local w = windows[name]
+      last_opts[name].help_menu = o.help_menu   -- 1.25: same_opts skips tables; the menu's checked items can change
+      last_opts[name].menu = o.menu             -- 1.29: the right-click items too
+      w:clear(false)
+      for _, e in ipairs(content[name] or {}) do
+         w:add_text(e.styles, false, e.links)
+      end
+      if o.refit or o.fit then refit(w, o) end
+      if o.scroll == "bottom" then scroll_bottom(w) else w:set_scroll(1) end
+      w:draw()
+      if o.bring_to_front then w:bring_to_front() end
+      return true
+   end
+   build(name, o, content[name])
+   return true
+end
+
+function Append(name, lines, spec)
+   spec = spec or {}
+   if type(lines) ~= "table" then lines = { lines } end
+   local entries = normalize_all(lines, name)
+   if not is_open(name) then
+      if spec.create == false then return false, "closed" end
+      local o = resolve_opts(name, wx.merge({ scroll = "bottom" }, spec))
+      store(name, entries, o.max_lines)
+      build(name, o, content[name])
+      return true
+   end
+
+   local w = windows[name]
+   local tr = w.textrect
+   local at_bottom = (tr.num_wrapped_lines <= (tr.rect_lines or 0))
+      or ((tr.display_end_line or 0) >= tr.num_wrapped_lines)
+   local o = last_opts[name] or DEFAULTS
+   store(name, entries, o.max_lines)
+   for _, e in ipairs(entries) do
+      w:add_text(e.styles, false, e.links)
+   end
+   if o.refit and o.fit_width then
+      -- a longer line may need a wider window: refit the width and keep the window on screen
+      fit_width_only(w, o)
+      local left = WindowInfo(w.id, 10)
+      if left and left + w.width > GetInfo(281) then
+         WindowPosition(w.id, math.max(0, GetInfo(281) - w.width), WindowInfo(w.id, 11) or 0, 12, 18)
+      end
+   end
+   if spec.scroll == "top" then
+      w:set_scroll(1)   -- e.g. after Clear: keep the first lines in view
+   elseif at_bottom then
+      scroll_bottom(w)
+   else
+      w:draw()
+   end
+   BufferedRepaint()
+   return true
+end
+
+function Clear(name)
+   content[name] = nil
+   if is_open(name) then
+      windows[name]:clear(true)
+   end
+   return true
+end
+
+function GetText(name)
+   local out = {}
+   for _, e in ipairs(content[name] or {}) do
+      table.insert(out, strip_colours_from_styles(e.styles))
+   end
+   return table.concat(out, "\n")
+end
+
+
+function Version()
+   return VERSION
+end
+
+-- 1.19: how many characters fit across the text area (the inverse of fit_size's width sum), for plugins that lay out their
+-- own lines to the width the player gave the window (e.g. a plugin that wraps its buttons)
+function Cols(name)
+   if not is_open(name) then return nil end
+   local char = windows[name]:text_width("0000000000") / 10
+   if char <= 0 then return nil end
+   return math.max(1, math.floor(inner_width(windows[name]) / char))
+end
+
+-- 1.22: how many lines fit down the text area (e.g. to fill the room above a control row)
+function Rows(name)
+   if not is_open(name) then return nil end
+   return windows[name].textrect.rect_lines
+end
+
+
+wx.expose({ "Show", "Append", "Clear", "Close", "Exists", "Configure", "GetText", "List", "Version", "SetTitle", "Cols", "Rows" })
+
+-- ---------------------------------------------------------------- player command
+
+-- txclose [name]: close one window, or every open one when no name is given
+function OnTxClose(name, line, wildcards)
+   local wname = wildcards[1]
+   if wname and wname ~= "" and wname:lower() ~= "all" then
+      if Exists(wname) then
+         Close(wname)
+         print_action("twin", "Closed '" .. wname .. "'.")
+      else
+         local names = List()
+         print_warning("twin", "No open window named '" .. wname .. "'. Open: " .. (#names > 0 and table.concat(names, ", ") or "(none)"))
+      end
+      return
+   end
+   local names = List()
+   if #names == 0 then
+      print_status("twin", "No TextWindowX windows are open.")
+      return
+   end
+   for _, n in ipairs(names) do Close(n) end
+   print_action("twin", "Closed: " .. table.concat(names, ", "))
+end
+
+
+function OnTwinCommand(name, line, wildcards)
+   local args = wx.split_args(wildcards[1])
+   local cmd = (args[1] or ""):lower()
+   local wname = args[2]
+   if cmd == "clear" and wname then
+      Clear(wname)
+   elseif cmd == "copy" and wname then
+      copy_to_clipboard(wname)
+   elseif not wx.command(args) then
+      wx.usage(VERSION)
+   end
+end
+
+]]>
+</script>
+</muclient>

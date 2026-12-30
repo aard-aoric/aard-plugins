@@ -2,10 +2,28 @@
 
 MUSHclient plugins for [Aardwolf](https://www.aardwolf.com) by Aoric.
 
-Install: copy the `.xml` file into MUSHclient's `worlds/plugins` folder, then add it with File > Plugins > Add.
+Made mostly for playing on a phone (tap instead of type, windows that scroll on a small screen), with
+[Murmur](https://github.com/aard-aoric/murmur) in a phone's browser. They work in MUSHclient too.
 
-Some plugins can show their text in a window of their own, drawn by TextWindowX: see
-[TextWindowX.md](TextWindowX.md) for installing it, restyling its windows, and using it from your own plugin.
+## Install
+
+All need the Aardwolf MUSHclient package. Copy the files into MUSHclient's `worlds/plugins` folder, then
+add each `.xml` with File > Plugins > Add.
+
+| Plugin | Copy too | Needs |
+|---|---|---|
+| [TextWindowX](#textwindowx) | `windowx_common.lua`, `colored_print.lua` | |
+| [BidX](#bidx) | `colored_print.lua` | TextWindowX for its window (optional) |
+| [AreaNotesX](#areanotesx) | | TextWindowX for its window (optional) |
+| [AsciiMapX](#asciimapx) | `colored_print.lua` | TextWindowX |
+| [KeyPadX](#keypadx) | `colored_print.lua` | TextWindowX |
+
+## TextWindowX
+
+A text window other plugins borrow: colours, clickable links, scrolling, copy, a right-click menu, and a
+size and position it remembers. Restyle any of its windows yourself with `twin set <window> <setting>
+<value>`; `twin` lists the commands. [TextWindowX.md](TextWindowX.md) is the how-to, for players and for
+plugin authors.
 
 ## BidX
 
@@ -54,3 +72,31 @@ MUSHclient package (GMCP mapper).
 | `anx to main\|window\|both` | where the notes go; the window needs the TextWindowX plugin (right-click it for the settings) |
 | `anx close` | close the notes window |
 | `anx help` | all commands |
+
+## AsciiMapX
+
+The game's ASCII map in a TextWindowX window, with every room a link: tap one to walk there (along the
+exits drawn on the map, or `mapper goto` for a room the mapper knows). Runs next to the original ASCII map
+plugin or without it.
+
+| Command | Does |
+|---|---|
+| `amx` | help |
+| `amx show` | open the window again after closing it |
+| `amx maptype [n]` | the map's look (0 = plain ASCII, 1-6 = solid lines) |
+| `amx exits on\|off` | the `[ Exits: ... ]` line under the map |
+
+## KeyPadX
+
+A pad of buttons: the directions, look, and your own commands or aliases. Tap one and it runs as if typed.
+The pad has buttons to add, remove, change and swap buttons, and 4 snapshots of button sets.
+
+| Command | Does |
+|---|---|
+| `kpad` | show / hide the pad |
+| `kpad add [label =] <command>` | add a button (`kpad add heal = cast heal;cast refresh`) |
+| `kpad del <label>`, `kpad edit <label>` | remove or change a button |
+| `kpad snap` | the 4 snapshots (saved button sets) |
+| `kpad set` | colours and button shape; the `*` in the title bar has themes |
+| `kpad help` | all commands |
+

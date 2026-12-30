@@ -1,0 +1,951 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!DOCTYPE muclient>
+<muclient>
+<plugin
+   name="AsciiMapX"
+   author="Aoric"
+   id="79c9110e7b8e7433ec5a411c"
+   language="Lua"
+   purpose="Clickable copy of the Aardwolf ASCII map in a TextWindowX window"
+   date_written="2026-11-27"
+   requires="5.07"
+   version="1.20"
+   save_state="y"
+   >
+<description trim="y">
+<![CDATA[
+AsciiMapX - the Aardwolf ASCII map, clickable
+
+Shows the same map the game sends to the ASCII map (Aardwolf_Ascii_Mapper), in a
+TextWindowX window (name "amx"). Every room on the map is a link:
+
+  hover   room name and number from the GUI mapper's database, and the walk
+  click   walks there along the exits drawn on the map (opens closed doors on
+          the way); a room with no drawn path but known to the mapper is
+          reached with 'mapper goto <number>'
+  you     your own room (#): click = look
+  Every click plays a short click sound (TextWindowX 1.31's; 'twin set amx click
+  off' turns it off): on the phone it tells you the tap arrived.
+
+The room name shows above the map (wrapped to the window's width); the window title is the area (keyword).
+The [ Exits: ... ] line under the map and the map type follow the original map's
+settings; the "*" button on the window is a menu for both (Map Type..., Show Exits).
+
+COMMANDS:
+  amx              this help (also Help in the window's "*" menu)
+  amx show         open the window again after closing it
+  amx maptype [n]  the map's look: no number = the list (click one), 0-6 = pick
+                   (0 = plain ASCII, 1-6 = solid lines; same as the original's)
+  amx exits on|off the [ Exits: ... ] line under the map
+  amx go <dx> <dy> walk to the room dx east / dy south of you (what a click runs)
+                   every click prints one gray line: the spot, your room, the target
+                   room and what was sent (drawn path / mapper goto / nothing)
+
+RUNNING NEXT TO THE ORIGINAL ASCII MAP:
+  Both can run at once; AsciiMapX reads the same map lines. While the original
+  plugin is enabled it asks the game for the map and AsciiMapX only reads it.
+  When the original is disabled or removed, AsciiMapX switches the map on and
+  asks for it itself (same rules as the original, no requests after 2 minutes
+  without typing). The map type and the exits line are then AsciiMapX's own
+  (starting from the original's last values); while the original runs, the
+  menu and commands change the original's settings, so both windows agree.
+
+Window look (font, size, position, lock...) is set with 'twin set amx ...'.
+The window needs a monospace font (Courier New 9 by default, like the original).
+
+NOT CLICKABLE:
+  up/down exits (< and > in a room), rooms with no drawn path that the mapper
+  does not know.
+
+LEGEND:
+  #  You             *  Other players      !  Mobiles
+  $  Shopkeeper      +  Closed door        > < Up / down exit
+  [?] Area exit      walls are the lines between rooms
+  Terrains: 'help sectors' in the game.
+]]>
+</description>
+</plugin>
+
+<timers>
+  <timer name="amx_activity_timer" second="0" minute="2" send_to="12" enabled="y">
+  <send>EnableTimer("amx_activity_timer", false)</send>
+  </timer>
+</timers>
+
+<aliases>
+<alias
+   match="^amx(?:\s+(.*?))?\s*$"
+   enabled="y"
+   regexp="y"
+   ignore_case="y"
+   sequence="50"
+   script="amx_command"
+></alias>
+</aliases>
+
+<triggers>
+<trigger
+   enabled="y"
+   match="&lt;MAPSTART&gt;"
+   name="amx_map_start"
+   script="amx_map_start"
+   omit_from_output="y"
+   sequence="100"
+   send_to="12"
+><send>StopEvaluatingTriggers()</send>
+</trigger>
+
+<trigger
+   enabled="n"
+   match="*"
+   name="amx_map_line"
+   script="amx_map_line"
+   omit_from_output="y"
+   sequence="10"
+   send_to="12"
+><send>StopEvaluatingTriggers()</send>
+</trigger>
+
+<trigger
+   enabled="y"
+   match="&lt;MAPEND&gt;"
+   name="amx_map_end"
+   script="amx_map_end"
+   omit_from_output="y"
+   sequence="5"
+   send_to="12"
+><send>StopEvaluatingTriggers()</send>
+</trigger>
+
+<!-- the blank line after the map: hidden, like the original does -->
+<trigger enabled="n" match="^$" regexp="y" name="amx_end_gag_omit" group="amx_end_gag"
+   omit_from_output="y" sequence="100" send_to="12"
+><send>EnableTriggerGroup("amx_end_gag", false)</send>
+</trigger>
+<trigger enabled="n" match="." regexp="y" name="amx_end_gag_keep" group="amx_end_gag"
+   omit_from_output="n" sequence="101" send_to="12"
+><send>EnableTriggerGroup("amx_end_gag", false)</send>
+</trigger>
+
+<!-- doors and sense anger change the map: ask again (only when AsciiMapX asks for the map itself) -->
+<trigger enabled="y" match="You open *." sequence="100" script="amx_request_map"></trigger>
+<trigger enabled="y" match="You close *." sequence="100" script="amx_request_map"></trigger>
+<trigger enabled="y" match="* opens*." sequence="100" script="amx_request_map"></trigger>
+<trigger enabled="y" match="* closes*." sequence="100" script="amx_request_map"></trigger>
+<trigger enabled="y" match="You can now sense anger in your immediate area." sequence="100" script="amx_request_map"></trigger>
+</triggers>
+
+<script>
+<![CDATA[
+require "ppi"
+require "gmcphelper"
+dofile(GetPluginInfo(GetPluginID(), 20) .. "telnet_options.lua")
+dofile(GetPluginInfo(GetPluginID(), 20) .. "colored_print.lua")   -- 1.12: print_debug_line
+
+local TW_ID     = "7ec8ab3ef1c712084b430e1e"   -- TextWindowX
+local ORIG_ID   = "3f498d929793c12cb70fb59e"   -- Aardwolf_Ascii_Mapper (Fiendish)
+local GMCP_ID   = "3e7dedbe37e44942dd46d264"   -- GMCP handler
+local MAPPER_ID = "b6eae87ccedd84f510b74714"   -- GUI mapper (for its database name)
+local WIN       = "amx"
+local MAGENTA   = 0xFF00FF                     -- colour of the "#" that is you
+local SILVER    = 12632256
+
+-- 1.15: the original map's settings amx follows: map type and the exits line. While the original runs they are its
+-- own (one place to change them); without it amx keeps its own copy (the original's last values to start with).
+local MAP_TYPES = { [0] = "Standard ASCII based map", "Solid single line map", "Solid double line map",
+   "Solid single line map (no end caps)", "Solid double line map (no end caps)",
+   "Solid single line map (extended walls)", "Solid double line map (extended walls)" }
+
+local function orig_running()
+   return IsPluginInstalled(ORIG_ID) and GetPluginInfo(ORIG_ID, 17)
+end
+
+local function map_setting(name, default)   -- "maptype" (0-6) or "showexits" (1/0)
+   local v = orig_running() and GetPluginVariable(ORIG_ID, name) or GetVariable(name) or GetPluginVariable(ORIG_ID, name)
+   return tonumber(v or "") or default
+end
+
+local tw
+local tw_warned
+
+-- 1.18: TextWindowX, or nil when it is not installed or is disabled (PPI still hands out a disabled plugin, and calling it is
+-- a Lua error: on every map). Without it there is no window: one warning per session, the map data is still read.
+local function textwindow()
+   if tw and GetPluginInfo(TW_ID, 17) then return tw end
+   if not tw_warned then
+      tw_warned = true
+      print_warning("amx", "TextWindowX is not loaded or is disabled: no map window. Load or enable it, then type 'amx show'.")
+   end
+   return nil
+end
+
+amx = {
+   lines = {},                 -- map lines being captured (style runs)
+   win_title = nil,            -- title the window shows now
+   grid = nil,                 -- last parsed map (see amx_parse)
+   paths = {},                 -- "dx,dy" -> list of steps along the drawn map
+   rooms = {},                 -- "dx,dy" -> {uid, name, area} from the mapper database
+   resolved_uid = nil,         -- room the rooms table was worked out from
+   room = {},                  -- last GMCP room.info
+   own = false,                -- true while AsciiMapX itself switches on / asks for the map
+   requesting = false,
+   requested_since_empty = false,
+   can_request = false,
+   kinda_busy = 0,
+   prompt_mode = "",
+   shown = false,              -- the window was opened at least once
+   hidden = false,             -- the player closed it (amx show opens it again)
+   map_at = -1,                -- 1.9: when the last map came (amx_now) ...
+   room_at = 0,                -- ... and when GMCP last said you are in another room
+}
+
+-- 1.9: a map is of the room you are in when it came at most MAP_LAG s before that room's room.info (or after it).
+-- The map of the room before came at least one move earlier.
+local MAP_LAG = 0.25
+
+function amx_now()
+   if utils and utils.timer then return utils.timer() end
+   return os.time()
+end
+
+DIRS = { n = { 0, -1, "north" }, e = { 1, 0, "east" }, s = { 0, 1, "south" }, w = { -1, 0, "west" } }
+DIR_ORDER = { "n", "e", "s", "w" }
+
+-- ---------------------------------------------------------------- characters
+
+-- one entry per character: the map can be UTF-8 (maptype 1-6 draw walls with box characters)
+function amx_chars(s)
+   local t = {}
+   for ch in s:gmatch("[%z\1-\127\192-\253][\128-\191]*") do t[#t + 1] = ch end
+   return t
+end
+
+local function utf8_of(cp)
+   return string.char(0xE0 + math.floor(cp / 4096), 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
+end
+
+-- wall characters: every box-drawing character (U+2500..U+257F) and the ASCII map's "|"
+WALL = { ["|"] = true }
+for cp = 0x2500, 0x257F do WALL[utf8_of(cp)] = true end
+
+-- ---------------------------------------------------------------- reading the map
+
+-- body: the map rows (style runs). Rooms are 3 characters wide, 4 apart; room rows are
+-- 2 apart with a wall row between. The map is centred on you.
+-- Returns { rows = { {ch, fg, bg}... }..., prow, pcol } (pcol = column of your "#");
+-- prow/pcol are nil when no "#" is drawn (blind, dark): the map is shown without links.
+function amx_parse(body)
+   local rows = {}
+   for i, styles in ipairs(body) do
+      local row = {}
+      for _, st in ipairs(styles) do
+         for _, ch in ipairs(amx_chars(tostring(st.text or ""))) do
+            row[#row + 1] = { ch = ch, fg = st.textcolour, bg = st.backcolour }
+         end
+      end
+      rows[i] = row
+   end
+
+   -- find your "#": the map is centred on you, so the "#" nearest the centre (middle row,
+   -- middle of the widest row) wins; dungeon terrain is drawn with "#" too ("#.#", "###"),
+   -- so position decides and colour (magenta) and standing alone only break ties
+   local mid = (#rows + 1) / 2
+   local widest = 0
+   for _, row in ipairs(rows) do widest = math.max(widest, #row) end
+   local cmid = math.floor((widest + 1) / 2)
+   local best, br, bc
+   for r, row in ipairs(rows) do
+      for c, cell in ipairs(row) do
+         if cell.ch == "#" and c >= 2 then
+            local score = -(math.abs(r - mid) + math.abs(c - cmid)) * 20
+            if cell.fg == MAGENTA then score = score + 15 end
+            local l, rt = row[c - 1], row[c + 1]
+            if not ((l and l.ch == "#") or (rt and rt.ch == "#")) then score = score + 5 end
+            if not best or score > best then best, br, bc = score, r, c end
+         end
+      end
+   end
+   return { rows = rows, prow = br, pcol = bc }
+end
+
+local function gchar(g, r, c)
+   local row = g.rows[r]
+   if not row or c < 1 then return nil end
+   local cell = row[c]
+   return cell and cell.ch or " "
+end
+
+function amx_cell_pos(g, dx, dy)
+   return g.prow + 2 * dy, g.pcol - 1 + 4 * dx
+end
+
+function amx_is_room(g, dx, dy)
+   if dx == 0 and dy == 0 then return true end
+   local r, c = amx_cell_pos(g, dx, dy)
+   if not g.rows[r] or c < 1 then return false end
+   for i = 0, 2 do
+      local ch = gchar(g, r, c + i)
+      if ch and ch ~= " " and not WALL[ch] then return true end
+   end
+   return false
+end
+
+-- how the map shows the way out of room dx,dy in direction d: "open", "door" or nil (wall / nothing)
+function amx_link(g, dx, dy, d)
+   local r, c = amx_cell_pos(g, dx, dy)
+   local ch
+   if d == "e" then ch = gchar(g, r, c + 3)
+   elseif d == "w" then ch = gchar(g, r, c - 1)
+   elseif d == "n" then ch = gchar(g, r - 1, c + 1)
+   else ch = gchar(g, r + 1, c + 1) end
+   if ch == " " then return "open" elseif ch == "+" then return "door" end
+   return nil
+end
+
+-- shortest walk from you to every room, along the exits drawn on the map
+function amx_paths(g)
+   local paths = { ["0,0"] = {} }
+   local queue, head = { { 0, 0 } }, 1
+   while queue[head] do
+      local dx, dy = queue[head][1], queue[head][2]
+      head = head + 1
+      local base = paths[dx .. "," .. dy]
+      for _, d in ipairs(DIR_ORDER) do
+         local how = amx_link(g, dx, dy, d)
+         if how then
+            local nx, ny = dx + DIRS[d][1], dy + DIRS[d][2]
+            local key = nx .. "," .. ny
+            if not paths[key] and amx_is_room(g, nx, ny) then
+               local p = {}
+               for i, s in ipairs(base) do p[i] = s end
+               p[#p + 1] = { dir = d, door = (how == "door") }
+               paths[key] = p
+               queue[#queue + 1] = { nx, ny }
+            end
+         end
+      end
+   end
+   return paths
+end
+
+function amx_path_cmds(path)
+   local cmds = {}
+   for _, step in ipairs(path) do
+      if step.door then cmds[#cmds + 1] = "open " .. DIRS[step.dir][3] end
+      cmds[#cmds + 1] = step.dir
+   end
+   return cmds
+end
+
+-- ---------------------------------------------------------------- the mapper database (hover info)
+
+function amx_db_path()
+   local name = GetPluginVariable(MAPPER_ID, "db_name")
+   if not name or name == "" then name = WorldName() end
+   return GetInfo(66) .. name .. ".db"
+end
+
+-- the mapper stores doors as "open n;n"
+function amx_exit_dir(d)
+   if DIRS[d] then return d end
+   local a, b = tostring(d):match("^open ([nesw]);([nesw])$")
+   if a and a == b then return a end
+   return nil
+end
+
+local function sqlq(s)
+   return "'" .. (tostring(s):gsub("'", "''")) .. "'"
+end
+
+-- Which mapper room is at each drawn room: walk the mapper's n/e/s/w exits out from your
+-- room, only into spots where the map draws a room (first come, first served).
+-- One connection, opened once and kept (like the GUI mapper). Opening and closing it for
+-- every map leaked file handles under Wine (thousands of Aardwolf.db/-shm handles after two
+-- hours) until MUSHclient could not open any file at all.
+function amx_db()
+   local path = amx_db_path()
+   if amx.db and amx.db_path == path then return amx.db end
+   amx_db_close()
+   local f = io.open(path, "rb")
+   if not f then return nil end   -- sqlite3.open would create an empty file
+   f:close()
+   local db = sqlite3.open(path)
+   if not db then return nil end
+   if db.busy_timeout then db:busy_timeout(50) end
+   amx.db, amx.db_path = db, path
+   return db
+end
+
+function amx_db_close()
+   if amx.db then pcall(function() amx.db:close() end) end
+   amx.db, amx.db_path = nil, nil
+end
+
+function amx_db_rooms(g, start_uid)
+   local out = {}
+   if not g or not g.prow or not start_uid or start_uid == "" or not sqlite3 then return out end
+   local db = amx_db()
+   if not db then return out end
+
+   local ok, err = pcall(function()
+      local keyuid, seen = { ["0,0"] = start_uid }, { [start_uid] = true }
+      local queue, head = { { start_uid, 0, 0 } }, 1
+      while queue[head] do
+         local uid, dx, dy = queue[head][1], queue[head][2], queue[head][3]
+         head = head + 1
+         for row in db:nrows("SELECT dir, touid FROM exits WHERE fromuid = " .. sqlq(uid)) do
+            local d = amx_exit_dir(row.dir)
+            local to = row.touid and tostring(row.touid)
+            if d and to and to ~= "-1" and not seen[to] then
+               local nx, ny = dx + DIRS[d][1], dy + DIRS[d][2]
+               local key = nx .. "," .. ny
+               if not keyuid[key] and amx_is_room(g, nx, ny) then
+                  keyuid[key], seen[to] = to, true
+                  queue[#queue + 1] = { to, nx, ny }
+               end
+            end
+         end
+      end
+
+      local list, bykey = {}, {}
+      for key, uid in pairs(keyuid) do
+         list[#list + 1] = sqlq(uid)
+         bykey[uid] = key
+      end
+      for row in db:nrows("SELECT uid, name, area FROM rooms WHERE uid IN (" .. table.concat(list, ",") .. ")") do
+         local key = bykey[tostring(row.uid)]
+         if key then out[key] = { uid = tostring(row.uid), name = row.name, area = row.area } end
+      end
+   end)
+   if not ok then
+      amx_db_close()   -- start fresh next time
+      out = {}
+   end
+   return out
+end
+
+-- ---------------------------------------------------------------- drawing
+
+-- 1.17-1.19 played a click here; 1.20: TextWindowX 1.31 clicks on every link itself
+local function click_link(command, hint)
+   return { command = command, hint = hint }
+end
+
+function amx_link_for(dx, dy)
+   local key = dx .. "," .. dy
+   local info, path = amx.rooms[key], amx.paths[key]
+   if dx == 0 and dy == 0 then
+      local who = info and string.format(": %s (#%s)", tostring(info.name), info.uid) or ""
+      return click_link("look", "You are here" .. who .. "\nClick: look")
+   end
+   if not path and not info then return nil end
+   local hint = {}
+   if info then
+      hint[#hint + 1] = string.format("%s (#%s)", tostring(info.name or "?"), info.uid)
+      if info.area and amx.room.zone and info.area ~= amx.room.zone then
+         hint[#hint + 1] = "Area: " .. tostring(info.area)
+      end
+   else
+      hint[#hint + 1] = "Room not in the mapper database"
+   end
+   if path then
+      hint[#hint + 1] = "Click: " .. table.concat(amx_path_cmds(path), ", ")
+   else
+      hint[#hint + 1] = "No path on the map - click: mapper goto " .. info.uid
+   end
+   return click_link(string.format("amx go %d %d", dx, dy), table.concat(hint, "\n"))
+end
+
+-- 1.16: word-wraps one line of style runs to cols characters (a word longer than cols is cut); the spaces at a break go
+-- away. Only the room name wraps: the map rows keep their grid.
+function amx_wrap_runs(runs, cols)
+   local chars = {}   -- one entry per character: its text and its run
+   for _, r in ipairs(runs) do
+      for i = 1, #(r.text or "") do chars[#chars + 1] = { ch = r.text:sub(i, i), run = r } end
+   end
+   if not cols or cols < 1 or #chars <= cols then return { runs } end
+   local out, start = {}, 1
+   while start <= #chars do
+      local stop = math.min(start + cols - 1, #chars)
+      if stop < #chars and chars[stop + 1].ch ~= " " then   -- break at the last space that fits, if there is one
+         local sp = stop
+         while sp > start and chars[sp].ch ~= " " do sp = sp - 1 end
+         if sp > start then stop = sp end
+      end
+      local line, cur = {}, nil
+      local last = stop
+      while last > start and chars[last].ch == " " do last = last - 1 end
+      for i = start, last do
+         local c = chars[i]
+         if cur and cur.src == c.run then
+            cur.text = cur.text .. c.ch
+         else
+            cur = { src = c.run, text = c.ch, textcolour = c.run.textcolour, backcolour = c.run.backcolour }
+            line[#line + 1] = cur
+         end
+      end
+      for _, st in ipairs(line) do st.src = nil end
+      out[#out + 1] = line
+      start = stop + 1
+      while start <= #chars and chars[start].ch == " " do start = start + 1 end
+   end
+   return out
+end
+
+-- the window lines: the room name, the map with one link per room, then the exits line
+function amx_build_lines()
+   local g = amx.grid
+   local out = {}
+   if not g then return out end   -- (no exits line either: nothing parsed yet)
+   local ok, cols = false, nil
+   local tw = tw and GetPluginInfo(TW_ID, 17) and tw   -- (no warning here: amx_render gives it)
+   if tw and tw.Exists(WIN) then ok, cols = pcall(tw.Cols, WIN) end   -- TextWindowX 1.19+; before the window exists: no wrap
+   if not ok or type(cols) ~= "number" then cols = nil end   -- (TextWindowX's safe() answers false on an error)
+   for _, styles in ipairs(amx.name_lines or {}) do
+      for _, l in ipairs(amx_wrap_runs(styles, cols)) do out[#out + 1] = { styles = l } end
+   end
+   for r, row in ipairs(g.rows) do
+      local styles, links, bpos, pos = {}, {}, {}, 1
+      local cur
+      for c, cell in ipairs(row) do
+         bpos[c] = pos
+         pos = pos + #cell.ch
+         if cur and cur.textcolour == cell.fg and cur.backcolour == cell.bg then
+            cur.text = cur.text .. cell.ch
+         else
+            cur = { text = cell.ch, textcolour = cell.fg, backcolour = cell.bg }
+            styles[#styles + 1] = cur
+         end
+      end
+      if g.prow and (r - g.prow) % 2 == 0 then
+         local dy = (r - g.prow) / 2
+         local c = g.pcol - 1
+         while c - 4 >= 1 do c = c - 4 end
+         while c <= #row do
+            local dx = (c - (g.pcol - 1)) / 4
+            if amx_is_room(g, dx, dy) then
+               local link = amx_link_for(dx, dy)
+               if link then
+                  local last = math.min(c + 2, #row)
+                  link.start = bpos[c]
+                  link.stop = bpos[last] + #row[last].ch - 1
+                  links[#links + 1] = link
+               end
+            end
+            c = c + 4
+         end
+      end
+      if #styles == 0 then styles = { { text = " ", textcolour = SILVER } } end
+      out[#out + 1] = { styles = styles, links = links }
+   end
+   -- the [ Exits: ... ] line, when the original map shows it ('mapshow exits on|off'; on if unset)
+   if amx.exits and map_setting("showexits", 1) ~= 0 then
+      out[#out + 1] = { styles = amx.exits }
+   end
+   return out
+end
+
+function amx_spec()
+   local x = tonumber(GetPluginVariable(ORIG_ID, "mw_" .. ORIG_ID .. "_windowx") or "")
+   local y = tonumber(GetPluginVariable(ORIG_ID, "mw_" .. ORIG_ID .. "_windowy") or "")
+   local exits_on = map_setting("showexits", 1) ~= 0
+   return {
+      title = amx_window_title(),
+      help = "amx help",
+      -- 1.15: the title bar's "*" is a menu (TextWindowX 1.25)
+      help_label = "*",
+      help_menu = {
+         {label = "Map Type...", command = "amx maptype"},
+         {label = "Show Exits", command = "amx exits " .. (exits_on and "off" or "on"), checked = exits_on},
+         {label = "-"}, {label = "Help", command = "amx help"}},
+      wrap = false,
+      fit = true,              -- first open: sized to the map
+      refit = false,           -- then it keeps the size you give it
+      selectable = false,
+      scrollable = false,      -- no scroll bar
+      url_links = false,
+      font = GetPluginVariable(ORIG_ID, "font_name") or "Courier New",
+      size = tonumber(GetPluginVariable(ORIG_ID, "font_size") or "") or 9,
+      left = x and math.max(0, x - 240) or nil,   -- first open: left of the original map
+      top = y,
+   }
+end
+
+function amx_render()
+   local tw = textwindow()
+   if not tw then return end
+   if amx.shown and not tw.Exists(WIN) then amx.hidden = true end   -- closed with its "x"
+   if amx.hidden then return end
+   local lines = amx_build_lines()
+   if #lines == 0 then return end
+   local was_open = tw.Exists(WIN)
+   local spec = amx_spec()
+   if not amx.built then
+      -- first map since this plugin loaded: (re)build the window so the spec takes effect
+      -- (no scroll bar); it keeps its saved place and size. After that only the text changes.
+      spec.lines = lines
+      tw.Show(WIN, spec)
+      amx.built = true
+      amx.win_title = spec.title
+      amx.shown = true
+      return
+   end
+   if was_open then tw.Clear(WIN) end
+   spec.scroll = "top"   -- the room name is the first line (TextWindowX 1.13 keeps it in view)
+   tw.Append(WIN, lines, spec)
+   if was_open then amx_update_title() else amx.win_title = amx_window_title() end
+   amx.shown = true
+end
+
+-- the window title is the area keyword from GMCP room.info
+function amx_window_title()
+   local zone = tostring(amx.room.zone or "")
+   if zone == "" then return "AsciiMapX" end
+   return (zone:gsub("@", "@@"))   -- "@" would start a colour code
+end
+
+-- only the title bar is redrawn (SetTitle is new in TextWindowX 1.12: with an older one the title just stays)
+function amx_update_title()
+   local title = amx_window_title()
+   local tw = tw and GetPluginInfo(TW_ID, 17) and tw
+   if not (tw and tw.Exists(WIN)) or amx.win_title == title then return end
+   pcall(tw.SetTitle, WIN, title)
+   amx.win_title = title
+end
+
+-- ---------------------------------------------------------------- map capture
+
+function amx_map_start(name, line, wildcards, styles)
+   amx.lines = {}
+   amx.requested_since_empty = true
+   EnableTrigger("amx_map_line", true)
+end
+
+function amx_map_line(name, line, wildcards, styles)
+   local copy = {}
+   for i, st in ipairs(styles) do
+      copy[i] = { text = st.text, textcolour = st.textcolour, backcolour = st.backcolour }
+   end
+   table.insert(amx.lines, copy)
+end
+
+function amx_map_end(name, line, wildcards, styles)
+   EnableTrigger("amx_map_line", false)
+   EnableTriggerGroup("amx_end_gag", true)
+   if amx.prompt_mode == "" then amx.requesting = false end
+   amx_process(amx.lines)
+end
+
+function amx_resolve()
+   local ok, rooms = pcall(amx_db_rooms, amx.grid, amx.room.num)
+   amx.rooms = ok and rooms or {}
+   amx.resolved_uid = amx.room.num
+end
+
+function amx_process(lines)
+   local n = #lines
+   if n < 4 then return end
+   amx.map_at = amx_now()
+   local first = 3
+   local l3 = lines[3]
+   if l3 and #l3 == 1 and l3[1].textcolour ~= SILVER then first = 4 end   -- room name went on to a 3rd line
+   local body = {}
+   for i = first, n - 1 do body[#body + 1] = lines[i] end   -- line n is the exits line
+   amx.name_lines = {}
+   for i = 1, first - 1 do   -- shown in the map too (blank name lines left out)
+      local t = {}
+      for _, st in ipairs(lines[i]) do t[#t + 1] = tostring(st.text or "") end
+      if table.concat(t):find("%S") then amx.name_lines[#amx.name_lines + 1] = lines[i] end
+   end
+   amx.exits = lines[n]
+   amx.grid = amx_parse(body)
+   amx.paths = amx.grid.prow and amx_paths(amx.grid) or {}
+   amx_resolve()
+   amx_render()
+end
+
+-- ---------------------------------------------------------------- asking for the map
+-- Same rules as the original plugin; only used while it is not running (amx.own).
+
+function amx_check_owner()
+   if orig_running() then
+      amx.own = false
+      return
+   end
+   if not amx.own and IsConnected() then
+      amx.own = true
+      Send_GMCP_Packet("tags on")
+      TelnetOptionOn(TELOPT_MAP)
+      TelnetOptionOff(TELOPT_SHORTMAP)
+      TelnetOptionOn(TELOPT_ROOM_NAMES)
+      TelnetOptionOn(TELOPT_EXIT_NAMES)
+      TelnetOptionOn(TELOPT_AUTOMAP)
+      Send_GMCP_Packet("maptype " .. map_setting("maptype", 1))
+      amx.requested_since_empty = false
+      amx_request_map()
+   end
+end
+
+function amx_release()
+   if amx.own and IsConnected() and not orig_running() then
+      Send_GMCP_Packet("maptype -1")
+      TelnetOptionOff(TELOPT_MAP)
+      TelnetOptionOff(TELOPT_AUTOMAP)
+   end
+   amx.own = false
+end
+
+-- force: ask even while the original runs (its window just updates too)
+function amx_request_map(force)
+   if force ~= true and not amx.own then return end
+   if GetTimerOption("amx_activity_timer", "enabled") == 1 and amx.can_request
+      and not amx.requesting and amx.kinda_busy == 0 then
+      amx.requesting = true
+      amx.requested_since_empty = true
+      amx.prompt_mode = gmcp("config.prompt")
+      local compact_mode = gmcp("config.compact")
+      if compact_mode == "NO" then Send_GMCP_Packet("config compact YES") end
+      if amx.prompt_mode ~= "" then Send_GMCP_Packet("config prompt OFF") end
+      SendNoEcho("map")
+      if amx.prompt_mode ~= "" then Send_GMCP_Packet("config prompt " .. amx.prompt_mode) end
+      if compact_mode == "NO" then Send_GMCP_Packet("config compact NO") end
+   end
+end
+
+function OnPluginBroadcast(msg, id, name, text)
+   if id == GMCP_ID then
+      if text == "reload" then
+         amx.requested_since_empty = false
+         amx.can_request = true
+      elseif text == "room.info" then
+         local was = amx.room.num
+         amx.room = gmcp("room.info") or {}
+         if amx.room.num ~= was then amx.room_at = amx_now() end
+         amx_check_owner()
+         -- the map may have come before this room.info: redo the hover info for the right room
+         if amx.grid and amx.resolved_uid ~= amx.room.num then
+            amx_resolve()
+            amx_render()
+         end
+         amx_update_title()   -- a new area: the title follows even before the next map
+         if not amx.requested_since_empty and GetOption("enable_triggers") == 1 then amx_request_map() end
+      elseif text == "comm.repop" then
+         amx_request_map()
+      elseif text == "char.status" then
+         local state = tonumber(gmcp("char.status.state"))
+         amx.can_request = (state == 3) or (state == 11)
+         if not amx.requested_since_empty then amx_request_map() end
+      elseif text == "config.prompt" then
+         if amx.prompt_mode ~= "" and gmcp("config.prompt") == amx.prompt_mode then
+            amx.requesting = false
+            amx.prompt_mode = ""
+         end
+      end
+   elseif id == TW_ID and msg == 7201 and text == WIN then   -- 1.16: resized: wrap the room name to the new width
+      amx_render()
+   elseif msg == 999 and text == "kinda_busy" then
+      amx.kinda_busy = amx.kinda_busy + 1
+   elseif msg == 999 and text == "ok_you_can_go_now" then
+      amx.kinda_busy = math.max(0, amx.kinda_busy - 1)
+   end
+end
+
+-- ---------------------------------------------------------------- commands
+
+-- one gray line per click, for troubleshooting:
+-- [amx] click 2,-1 from #100 -> Shop (#101) | drawn path: n, e, e
+function amx_click_note(dx, dy, info, how, colour)
+   local target = info and string.format("%s (#%s)", tostring(info.name or "?"), info.uid) or "room not in mapper"
+   local from = amx.room.num and ("#" .. tostring(amx.room.num)) or "unknown room"
+   print_debug_line("amx", string.format("click %d,%d from %s -> %s | %s", dx, dy, from, target, how), colour)
+end
+
+function amx_go(dx, dy)
+   local key = dx .. "," .. dy
+   local info = amx.rooms[key]
+   local path = amx.paths[key]
+   if path and #path > 0 then
+      local cmds = amx_path_cmds(path)
+      amx_click_note(dx, dy, info, "drawn path: " .. table.concat(cmds, ", "))
+      for _, cmd in ipairs(cmds) do Send(cmd) end
+      return
+   end
+   if info then
+      amx_click_note(dx, dy, info, "no drawn path: mapper goto " .. info.uid)
+      Execute("mapper goto " .. info.uid)
+      return
+   end
+   amx_click_note(dx, dy, nil, "no drawn path, not in mapper: nothing sent", "orange")
+end
+
+-- ---------------------------------------------------------------- for other plugins (1.9)
+
+-- the rooms on the map of the room you are in, as mapper ids: CallPlugin(amx id, "amx_mob_rooms") returns
+--   the id of the room you are in ("" while the last map is not of that room: none yet, or the new one has not come),
+--   the ids of the rooms that show a mobile (a yellow '!' in the middle of the cell), comma separated,
+--   the ids of every room on the map that the mapper knows (yours too), comma separated,
+--   the ids of the rooms that show a player ('*'), comma separated,
+--   the ids of the rooms that show an angry mob (a red '!': Sense Anger is up), comma separated
+-- 1.14: the colour of a '!' says what it is (the map legend: yellow mobile, red angry mob, cyan pet, green unkillable). Only
+-- yellow counts as a mobile now; red overrides (one '!' per room: a room with an angry mob and others shows red)
+local function bang_kind(fg)
+   if fg == nil then return "mob" end            -- no colour known: a mobile, as before 1.14
+   local r, g, b = fg % 256, math.floor(fg / 256) % 256, math.floor(fg / 65536) % 256   -- MUSHclient colours are 0xBBGGRR
+   if r < 128 or b >= 128 then return nil end     -- green (unkillable), cyan (pet)
+   return g >= 128 and "mob" or "angry"           -- yellow (or the dark yellow), red
+end
+
+function amx_mob_rooms()
+   local g, here = amx.grid, amx.room.num
+   if not g or not g.prow or here == nil or tostring(here) == "" or amx.resolved_uid ~= here
+      or amx.map_at < amx.room_at - MAP_LAG then
+      return "", "", "", "", ""
+   end
+   local mobs, seen, chars, angry = {}, {}, {}, {}     -- 1.11: chars = rooms whose cell shows a player ('*')
+   for key, info in pairs(amx.rooms) do
+      local dx, dy = key:match("^(%-?%d+),(%-?%d+)$")
+      dx, dy = tonumber(dx), tonumber(dy)
+      seen[#seen + 1] = info.uid
+      if dx and not (dx == 0 and dy == 0) then
+         local r, c = amx_cell_pos(g, dx, dy)
+         local cell = g.rows[r] and g.rows[r][c + 1]
+         local ch = cell and cell.ch
+         if ch == "!" then
+            local kind = bang_kind(cell.fg)
+            if kind == "mob" then mobs[#mobs + 1] = info.uid elseif kind == "angry" then angry[#angry + 1] = info.uid end
+         elseif ch == "*" then chars[#chars + 1] = info.uid end
+      end
+   end
+   table.sort(mobs)
+   table.sort(seen)
+   table.sort(chars)
+   table.sort(angry)
+   return tostring(here), table.concat(mobs, ","), table.concat(seen, ","), table.concat(chars, ","), table.concat(angry, ",")
+end
+
+-- ask the game for the map now (counts as typing for the 2-minute rule)
+function amx_ask_map()
+   amx.map_at = -1                -- 1.13: the map you had is old now: amx_mob_rooms answers "" until the new one comes
+   EnableTimer("amx_activity_timer", true)
+   ResetTimer("amx_activity_timer")
+   amx_request_map(true)
+end
+
+function amx_help()
+   for line in (GetPluginInfo(GetPluginID(), 3) .. "\n"):gmatch("(.-)\n") do
+      if line:match(":$") or line:match("^%u%u%u") then
+         ColourNote("cyan", "", line)
+      else
+         ColourNote("silver", "", line)
+      end
+   end
+end
+
+-- redraw through Show (not Append): TextWindowX takes the menu's new ticks only from Show
+local function amx_refresh()
+   amx.built = false
+   if amx.grid then amx_render() end
+end
+
+-- amx maptype [0-6]: no number = the list (one link per type)
+function amx_maptype(n)
+   local now = map_setting("maptype", 1)
+   if not (n and MAP_TYPES[n]) then
+      print_action("amx", "Map types (click one, or: amx maptype <0-6>):")
+      for i = 0, 6 do
+         print_choices({ { "amx maptype " .. i, i .. " - " .. MAP_TYPES[i] .. (i == now and "  (now)" or ""), "Map type " .. i } })
+      end
+      return
+   end
+   if orig_running() then
+      Execute("maptype " .. n)   -- the original's own command: it keeps it and tells the game
+   else
+      SetVariable("maptype", n)
+      if amx.own then Send_GMCP_Packet("maptype " .. n) end
+   end
+   print_setting("amx", "map type", n .. " - " .. MAP_TYPES[n], true)
+   amx_request_map(true)
+end
+
+-- amx exits on|off: the [ Exits: ... ] line under the map
+function amx_exits(on)
+   if orig_running() then
+      Execute("mapshow exits " .. on)   -- the original's own command
+   else
+      SetVariable("showexits", on == "on" and 1 or 0)
+   end
+   print_setting("amx", "exits line", on, on == "on")
+   amx_refresh()
+end
+
+function amx_command(name, line, wildcards)
+   local args = (wildcards[1] or ""):lower()
+   local dx, dy = args:match("^go%s+(%-?%d+)%s+(%-?%d+)$")
+   local maptype = args:match("^maptype%s*(%d*)$")
+   local exits = args:match("^exits%s+(o[nf]f?)$")
+   if dx then
+      amx_go(tonumber(dx), tonumber(dy))
+   elseif maptype then
+      amx_maptype(tonumber(maptype))
+   elseif exits == "on" or exits == "off" then
+      amx_exits(exits)
+   elseif args == "show" then
+      amx.hidden, amx.shown, tw_warned = false, false, false   -- 1.18: no TextWindowX: say so again
+      if amx.grid then amx_render() end
+      amx_request_map(true)
+   else
+      amx_help()
+   end
+end
+
+-- ---------------------------------------------------------------- plugin callbacks
+
+function OnPluginInstall()
+   tw = ppi.Load(TW_ID)
+   amx.can_request = true
+   if IsConnected() then
+      DoAfterSpecial(2, "amx_check_owner(); amx_request_map(true)", sendto.script)
+   end
+end
+
+function OnPluginListChanged()
+   tw = ppi.Load(TW_ID)
+   -- the original may just have been switched off or on (it sends its own telnet changes first)
+   DoAfterSpecial(1, "amx_check_owner()", sendto.script)
+end
+
+function OnPluginConnect()
+   amx.own = false
+   amx.requested_since_empty = false
+   DoAfterSpecial(2, "amx_check_owner()", sendto.script)
+end
+
+function OnPluginDisconnect()
+   amx.own = false
+end
+
+function OnPluginEnable()
+   amx.hidden, amx.shown = false, false
+   if IsConnected() then DoAfterSpecial(1, "amx_check_owner(); amx_request_map(true)", sendto.script) end
+end
+
+function OnPluginDisable()
+   amx_release()
+   amx_db_close()
+   if tw then pcall(tw.Close, WIN) end   -- 1.10: TextWindowX may already be gone (client shutdown): PPI raises "not installed"
+end
+
+function OnPluginClose()
+   amx_release()
+   amx_db_close()
+   if tw then pcall(tw.Close, WIN) end   -- 1.10: TextWindowX may already be gone (client shutdown): PPI raises "not installed"
+end
+
+function OnPluginCommand()
+   EnableTimer("amx_activity_timer", true)
+   ResetTimer("amx_activity_timer")
+   return true
+end
+]]>
+</script>
+</muclient>
