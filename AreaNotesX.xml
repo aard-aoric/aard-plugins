@@ -11,7 +11,7 @@
     save_state="y"
     date_written="2026-12-30 12:00:00"
     requires="5.07"
-    version="1.5"
+    version="1.6"
     >
 <description trim="y">
 <![CDATA[
@@ -23,7 +23,8 @@ When you walk into another area, AreaNotesX lists the notes you wrote with
 'mapper addnote <text>' does, and the mapper's commands still work on them.
 
 Commands:
-  anx                  show the notes of the area you are in
+  anx                  show the notes of the area you are in; when the notes
+                       window is open, close it (a toggle)
   anx <text>           add a note to the room you are in; a room that has a
                        note already gets " | <text>" added to the end of it
   anx add <text>       the same, for a note that starts with a command word
@@ -340,6 +341,9 @@ function anx_command(name, line, wc)
   local first, arg = rest:match("^(%S*)%s*(.-)$")
   first = first:lower()
   if first == "" then
+    -- 1.6: a toggle (user): an open notes window closes
+    local tw = textwindow()
+    if tw and tw.Exists(WIN) then tw.Close(WIN) return end
     local zone = current_zone()
     if zone == "" then warn("No area yet (GMCP room.info). Use 'anx area <keyword>'.") return end
     show_area(zone, false)

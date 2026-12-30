@@ -59,7 +59,7 @@ MUSHclient package (GMCP mapper).
 
 | Command | Does |
 |---|---|
-| `anx` | show the notes of the area you are in |
+| `anx` | show the notes of the area you are in; with the notes window open, close it (a toggle) |
 | `anx <text>` | add a note to the room you are in (a room with a note gets ` \| <text>` added to it) |
 | `anx add <text>` | the same, for a note that starts with a command word |
 | `anx write` | open the mapper's note dialog for this room (change or delete its note) |
