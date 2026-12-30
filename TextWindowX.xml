@@ -11,7 +11,7 @@
    purpose="Reusable themed text miniwindow other plugins can call (PPI)"
    date_written="2026-10-03 14:30:00"
    requires="5.07"
-   version="1.32"
+   version="1.33"
    save_state="y"
    sequence="-100"
 >
@@ -252,7 +252,7 @@ require "themed_miniwindows"
 require "ppi"
 require "json"
 
-local VERSION = "1.32"
+local VERSION = "1.33"
 local DIR = GetPluginInfo(GetPluginID(), 20)
 dofile(DIR .. "colored_print.lua")   -- 1.18: messages use the shared printers ("[twin] ...")
 -- 1.28: the window handling (title bar buttons, mouse lock, saved settings, twin move/size/set ...) is in a shared file
@@ -293,7 +293,10 @@ end
 local function make_link(spec, start, stop, name)
    local code = wx.link_code(spec)
    if not code then return nil end
-   if name and not spec.url then code = string.format("twx_click(%q); ", name) .. code end
+   -- 1.33: the link's hotspot is named after this code, and MUSHclient and Murmur give a click to the first hotspot in name
+   -- order: 1.31's "twx_click(...); ..." sorted after the text area's "..._textarea" spot, so no link got a click or a hover.
+   -- "do ... end" sorts before it, and the click still plays first.
+   if name and not spec.url then code = string.format("do twx_click(%q) end ", name) .. code end
    local label = spec.hint or spec.label
    if (not label) and (spec.command or spec.send) then
       label = "Click to send: " .. tostring(spec.command or spec.send)
