@@ -104,19 +104,34 @@ FOR PLUGIN AUTHORS
     tw.Append("mywin", { "one more line" })
     tw.Clear("mywin")   tw.Close("mywin")
 
-  Functions: Show(name, spec), Append(name, lines, spec), Clear(name),
-  Close(name), Exists(name), Configure(name, opts), GetText(name), List(),
-  Version(), SetTitle(name, title), Cols(name) (how many characters of the window's font fit
-  across its text area; nil when it is closed), Rows(name) (how many lines fit down it). When you finish resizing a window with the
-  mouse (or twin size), the plugin broadcasts message 7201 with the window's name. A line can be an @-coded string, or a list of style runs
+  Functions:
+    Show(name, spec)
+    Append(name, lines, spec)
+    Clear(name)
+    Close(name)
+    Exists(name)
+    Configure(name, opts)
+    GetText(name)
+    List()
+    Version()
+    SetTitle(name, title)
+    Cols(name)       how many characters of the window's font fit across its
+                     text area; nil when it is closed
+    Rows(name)       how many lines fit down it
+
+  When you finish resizing a window with the mouse (or twin size), the plugin
+  broadcasts message 7201 with the window's name.
+
+  A line can be an @-coded string, or a list of style runs
   ({text, textcolour, backcolour, bold}); a run can be a link with command (typed
   as if by you), send (straight to the game), url, call ({plugin, func, arg})
   or lua, plus a hint (tooltip). The spec accepts title, scroll ("top" or
   "bottom"), left/top/width/height, fit, refit, close_char, bold_title and the
   other settings above. help_menu = a list of {label, command, checked} (label "-" = a
   line) turns the title bar's help button into a menu: the picked item's command runs.
-  menu = the same kind of list, put at the top of the window's right-click menu (1.29). The full reference is in the comment at the top of the
-  script section of TextWindowX.xml.
+  menu = the same kind of list, put at the top of the window's right-click menu (1.29).
+  The full reference is in the comment at the top of the script section of
+  TextWindowX.xml.
 ]]>
 </description>
 
