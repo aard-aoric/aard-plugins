@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+<!DOCTYPE muclient>
+
+<muclient>
+<plugin
+    name="AreaNotesX"
+    author="Aoric"
+    id="9c89771fa64b4296e0ae6217"
+    language="Lua"
+    purpose="Shows the mapper notes of an area when you enter it, and writes them"
+    save_state="y"
+    date_written="2026-12-30 12:00:00"
+    requires="5.07"
+    version="1.5"
+    >
+<description trim="y">
+<![CDATA[
+AreaNotesX - your mapper notes for the area you are in
+
+When you walk into another area, AreaNotesX lists the notes you wrote with
+'mapper addnote' for rooms in that area. Click a room id to walk there
+(mapper goto). The notes are the mapper's own: 'anx <text>' writes one the way
+'mapper addnote <text>' does, and the mapper's commands still work on them.
+
+Commands:
+  anx                  show the notes of the area you are in
+  anx <text>           add a note to the room you are in; a room that has a
+                       note already gets " | <text>" added to the end of it
+  anx add <text>       the same, for a note that starts with a command word
+  anx write            open the mapper's note dialog for this room (change
+                       or delete its note; clear it to delete)
+  anx area <keyword>   show the notes of that area (its keyword, as in 'areas')
+  anx find <text>      search all notes (note text, room id or area keyword)
+  anx auto on|off      show the notes when you enter an area (default on)
+  anx links on|off     clickable text (default on): a room id walks there
+                       (mapper goto); a note of the room you are in opens
+                       Edit / Append / Delete (in the main window: a line of
+                       [edit] [append] [delete] links)
+  anx note <room id> [edit|append|delete]   the same, typed
+  anx colour id|note [colour]   the colour of the room ids or the note text;
+                       no colour opens a colour picker (default cyan, white)
+  anx to main|window|both   where the notes go: the main window (default),
+                       a TextWindowX window ('areanotesx'), or both
+  anx close            close the notes window
+  Right-click the window for: write a note, the settings above, Change Font.
+  anx help             this help
+]]>
+</description>
+</plugin>
+
+<aliases>
+<alias match="^anx(?:\s+(.*?))?\s*$" regexp="y" enabled="y" sequence="100" script="anx_command" />
+</aliases>
+
+<script>
+<![CDATA[
+require "gmcphelper"
+
+local MAPPER = "b6eae87ccedd84f510b74714"        -- aard_GMCP_mapper (1.4: 1.0-1.3 had the ASCII map's id)
+local GMCP_HANDLER = "3e7dedbe37e44942dd46d264"  -- aard_GMCP_handler
+local TAG = "anx"
+
+local function say(msg) ColourNote("black", "cyan", "[" .. TAG .. "] " .. msg) end
+local function warn(msg) ColourNote("red", "yellow", "[" .. TAG .. "] " .. msg) end
+
+-- settings (defaults in code: an XML <variables> default would override the saved value)
+local function auto_on() return GetVariable("auto") ~= "off" end
+local function links_on() return GetVariable("links") ~= "off" end
+local DEFAULT_COLOUR = { id = "cyan", note = "white" }
+local function colour(which) return GetVariable("colour_" .. which) or DEFAULT_COLOUR[which] end
+
+local function current_zone() return tostring(gmcp("room.info.zone") or "") end
+local refresh = function() end   -- show the notes window again (new note, new setting)
+require "ppi"
+local TEXTWINDOW = "7ec8ab3ef1c712084b430e1e"     -- TextWindowX
+local WIN = "areanotesx"
+local function show_to() return GetVariable("to") or "main" end
+
+-- ---- the mapper database: one connection, kept open (opening one per query leaks handles under Wine).
+-- Every query is read to its end: a query left open would keep a lock and the mapper could not write its notes.
+local db, db_path
+
+local function mapper_db()
+  local path = GetInfo(66) .. (GetPluginVariable(MAPPER, "db_name") or WorldName()) .. ".db"
+  if db and db_path == path then return db end
+  if db then pcall(function() db:close() end) end
+  db, db_path = nil, nil
+  local ok, conn = pcall(sqlite3.open, path)
+  if not ok or not conn then return nil, "Could not open the mapper database " .. path end
+  db, db_path = conn, path
+  return db
+end
+
+local function q(s) return "'" .. tostring(s):gsub("'", "''") .. "'" end
+
+-- rows { uid, area, text } for a WHERE clause on b (bookmarks) and r (rooms), sorted by area then room id
+local function note_rows(where)
+  local conn, err = mapper_db()
+  if not conn then warn(err) return nil end
+  local rows = {}
+  local ok, e = pcall(function()
+    for row in conn:nrows("SELECT b.uid AS uid, r.area AS area, b.notes AS notes FROM bookmarks b LEFT JOIN rooms r ON r.uid = b.uid WHERE " .. where) do
+      local text = tostring(row.notes or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+      if text ~= "" then rows[#rows + 1] = { uid = tostring(row.uid), area = tostring(row.area or ""), text = text, raw = row.notes } end
+    end
+  end)
+  if not ok then warn("Could not read the mapper notes: " .. tostring(e)) return nil end
+  table.sort(rows, function(a, b)
+    if a.area ~= b.area then return a.area < b.area end
+    local na, nb = tonumber(a.uid), tonumber(b.uid)
+    if na and nb and na ~= nb then return na < nb end
+    if (na ~= nil) ~= (nb ~= nil) then return na ~= nil end
+    return a.uid < b.uid
+  end)
+  return rows
+end
+
+local function area_rows(zone) return note_rows("lower(r.area) = lower(" .. q(zone) .. ")") end
+
+-- ---- the main window
+local function show_main(title, rows, with_area)
+  say(string.format("%s (%d):", title, #rows))
+  for _, r in ipairs(rows) do
+    ColourTell("gray", "", "  ")
+    if tonumber(r.uid) and links_on() then
+      Hyperlink("mapper goto " .. r.uid, string.format("%-7s", r.uid), "mapper goto " .. r.uid, colour("id"), "", false)
+    else
+      -- unmapped rooms (nomap_...) cannot be walked to
+      ColourTell(tonumber(r.uid) and colour("id") or "gray", "", string.format("%-7s", r.uid:sub(1, 7)))
+    end
+    ColourTell(colour("note"), "", " ")
+    if tonumber(r.uid) and links_on() then
+      Hyperlink("anx note " .. r.uid, r.text, "Edit, append or delete this note", colour("note"), "", false)
+    else
+      ColourTell(colour("note"), "", r.text)
+    end
+    ColourNote("dimgray", "", (with_area and r.area ~= "") and ("  [" .. r.area .. "]") or "")
+  end
+end
+
+-- ---- the TextWindowX window
+local shown_zone   -- the area the window shows
+
+-- 1.3: TextWindowX, or nil when it is not installed or is disabled (ppi.Load returns a disabled plugin too, and calling
+-- it is a Lua error)
+local function textwindow()
+  if not GetPluginInfo(TEXTWINDOW, 17) then return nil end
+  return ppi.Load(TEXTWINDOW)
+end
+
+local warned   -- the "no window" warning, once per session
+
+-- returns true when the window shows the notes
+local function show_window(zone, rows)
+  local tw = textwindow()
+  if not tw then
+    if not warned then warn("TextWindowX is not loaded or is disabled: the notes go to the main window.") end
+    warned = true
+    return false
+  end
+  shown_zone = zone
+  local id_rgb, note_rgb = ColourNameToRGB(colour("id")), ColourNameToRGB(colour("note"))
+  local lines = {}
+  for _, r in ipairs(rows) do
+    local line = {}
+    if tonumber(r.uid) and links_on() then
+      line[#line + 1] = { text = string.format("%-7s", r.uid), textcolour = id_rgb,
+                          command = "mapper goto " .. r.uid, hint = "mapper goto " .. r.uid }
+    else
+      line[#line + 1] = { text = string.format("%-7s", r.uid:sub(1, 7)), textcolour = tonumber(r.uid) and id_rgb or ColourNameToRGB("gray") }
+    end
+    line[#line + 1] = { text = " ", textcolour = note_rgb }
+    if tonumber(r.uid) and links_on() then
+      line[#line + 1] = { text = r.text, textcolour = note_rgb, command = "anx note " .. r.uid .. " window", hint = "Edit, append or delete this note" }
+    else
+      line[#line + 1] = { text = r.text, textcolour = note_rgb }
+    end
+    lines[#lines + 1] = line
+  end
+  if #rows == 0 then lines[1] = { { text = "None", textcolour = ColourNameToRGB("gray") } } end
+  lines[#lines + 1] = { { text = " ", textcolour = ColourNameToRGB("gray") } }     -- one spare line
+  local to = show_to()
+  tw.Show(WIN, {
+    help = "anx help",
+    title = string.format("Notes: %s (%d)", zone, #rows),
+    lines = lines,
+    scroll = "top",
+    fit = true, max_width = 700, refit = true,
+    close_tooltip = "Close notes (anx close)",
+    -- the right-click menu (TextWindowX 1.29); Change Font... is TextWindowX's own
+    menu = {
+      { label = "Write Note For This Room...", command = "anx write" },
+      { label = "-" },
+      { label = "Clickable Text", command = "anx links " .. (links_on() and "off" or "on"), checked = links_on() },
+      { label = "Notes On Entering An Area", command = "anx auto " .. (auto_on() and "off" or "on"), checked = auto_on() },
+      { label = "Show Notes In", sub = {
+        { label = "Main Window", command = "anx to main", checked = to == "main" },
+        { label = "This Window", command = "anx to window", checked = to == "window" },
+        { label = "Both", command = "anx to both", checked = to == "both" } } },
+      { label = "Room Id Colour...", command = "anx colour id" },
+      { label = "Note Colour...", command = "anx colour note" },
+      { label = "-" },
+      { label = "Help", command = "anx help" },
+    },
+  })
+  return true
+end
+
+-- the window, when it is open or the notes go to it: the area it shows, or the one you are in
+refresh = function()
+  local tw = textwindow()
+  local zone = shown_zone or current_zone()
+  if not tw or zone == "" or (show_to() == "main" and not tw.Exists(WIN)) then return end
+  local rows = area_rows(zone)
+  if rows then show_window(zone, rows) end
+end
+
+-- show the notes of one area; quiet = say nothing when there are none
+local function show_area(zone, quiet)
+  local rows = area_rows(zone)
+  if not rows then return end
+  local to = show_to()
+  -- the window says "None" (it would otherwise keep showing the last area); 1.3: no window, the main window shows them
+  local shown = to ~= "main" and show_window(zone, rows)
+  if to == "window" and shown then return end
+  if #rows > 0 then show_main("Notes for " .. zone, rows, false)
+  elseif not quiet then say("No notes for " .. zone .. ".") end
+end
+
+-- ---- writing a note: the function 'mapper addnote <text>' runs, called directly so that a ';' in the text is not
+-- taken as a command separator. It replaces the room's note (the mapper has no append): the old text goes in front.
+local function add_note(text)
+  local uid = tostring(gmcp("room.info.num") or "")
+  if uid == "" then warn("No room yet (GMCP room.info). Type 'look' first.") return end
+  local old = note_rows("b.uid = " .. q(uid))
+  if not old then return end
+  if old[1] then text = old[1].raw .. " | " .. text end
+  local rc = CallPlugin(MAPPER, "room_edit_note", nil, nil, text)
+  if rc ~= 0 then warn("The mapper did not take the note (is the GMCP mapper loaded?).") return end
+  refresh()
+end
+
+-- ---- a tapped note: Edit / Append / Delete. Only the room you are in: the mapper's own functions change the note in its
+-- room cache too, and they only work for rooms it has loaded (another room's would be a Lua error inside the mapper).
+local ACTIONS = { "edit", "append", "delete" }
+
+local function here(uid) return uid == tostring(gmcp("room.info.num") or "") end
+
+local function note_action(uid, action)
+  if not here(uid) then
+    ColourTell("black", "cyan", "[" .. TAG .. "] Room " .. uid .. " is not the room you are in: walk there first (")
+    Hyperlink("mapper goto " .. uid, "mapper goto " .. uid, "mapper goto " .. uid, "blue", "cyan", false)
+    ColourNote("black", "cyan", ").")
+    return
+  end
+  local old = note_rows("b.uid = " .. q(uid))
+  if not old then return end
+  old = old[1] and old[1].raw
+  if action == "append" then
+    local text = utils.inputbox("Text to add to the note of room " .. uid .. ":", "AreaNotesX")
+    if text and text:match("%S") then add_note(text) end
+  elseif not old then
+    say("Room " .. uid .. " has no note.")
+  elseif action == "edit" then
+    local text = utils.inputbox("Note of room " .. uid .. " (clear it to delete the note):", "AreaNotesX", old)
+    if not text or text == old then return end
+    if text:match("%S") then CallPlugin(MAPPER, "room_edit_note", nil, nil, text)
+    else CallPlugin(MAPPER, "room_delete_note", uid, old) end
+    refresh()
+  elseif action == "delete" then
+    if utils.msgbox("Delete the note of room " .. uid .. "?\n\n" .. old, "AreaNotesX", "yesno", "?") ~= "yes" then return end
+    CallPlugin(MAPPER, "room_delete_note", uid, old)
+    refresh()
+  else
+    -- no action given: ask. The main window cannot pop up a menu: a line of links
+    ColourTell("black", "cyan", "[" .. TAG .. "] Note of room " .. uid .. ": ")
+    for _, a in ipairs(ACTIONS) do
+      Hyperlink("anx note " .. uid .. " " .. a, "[" .. a .. "]", a .. " the note of room " .. uid, "blue", "cyan", false)
+      ColourTell("black", "cyan", " ")
+    end
+    Note("")
+  end
+end
+
+-- ---- entering an area
+local last_zone
+
+function anx_room_changed()
+  local zone = current_zone()
+  if zone == "" or zone == last_zone then return end
+  last_zone = zone
+  if auto_on() then show_area(zone, true) end
+end
+
+function OnPluginBroadcast(msg, id, name, text)
+  -- printing from inside a GMCP handler breaks the triggers of the next game line: show the notes from a timer
+  if id == GMCP_HANDLER and text == "room.info" then DoAfterSpecial(0.1, "anx_room_changed()", sendto.script) end
+end
+
+function OnPluginClose()
+  if db then pcall(function() db:close() end) end
+  db = nil
+end
+
+-- ---- the command
+local function help()
+  for line in (GetPluginInfo(GetPluginID(), 3) .. "\n"):gmatch("([^\n]*)\n") do
+    if line:match(":$") then ColourNote("cyan", "", line) else Note(line) end
+  end
+end
+
+local function on_off(key, value, what)
+  if value == "on" or value == "off" then
+    SetVariable(key, value)
+    refresh()
+  end
+  say(what .. ": " .. ((GetVariable(key) or "on") ~= "off" and "on" or "off") .. ". Use 'anx " .. key .. " on|off'.")
+end
+
+local function set_colour(arg)
+  local which, name = arg:lower():match("^(%S*)%s*(.-)$")
+  if not DEFAULT_COLOUR[which] then warn("Use: anx colour id|note [colour]") return end
+  if name == "" then
+    local picked = PickColour(ColourNameToRGB(colour(which)))
+    if picked == -1 then return end   -- cancelled
+    name = RGBColourToName(picked)
+  elseif ColourNameToRGB(name) == -1 then
+    warn("Unknown colour '" .. name .. "' (a name like cyan, or #RRGGBB).") return
+  end
+  SetVariable("colour_" .. which, name)
+  say((which == "id" and "Room id" or "Note") .. " colour: " .. name .. ".")
+  refresh()
+end
+
+local COMMANDS = { help = true, add = true, note = true, write = true, area = true, find = true, search = true, auto = true, links = true,
+                   colour = true, color = true, to = true, close = true }
+
+function anx_command(name, line, wc)
+  local rest = wc[1] or ""
+  local first, arg = rest:match("^(%S*)%s*(.-)$")
+  first = first:lower()
+  if first == "" then
+    local zone = current_zone()
+    if zone == "" then warn("No area yet (GMCP room.info). Use 'anx area <keyword>'.") return end
+    show_area(zone, false)
+  elseif not COMMANDS[first] then
+    add_note(rest)
+  elseif first == "add" then
+    if arg == "" then warn("Use: anx add <text>") return end
+    add_note(arg)
+  elseif first == "note" then
+    local uid, action = arg:match("^(%S*)%s*(%S*)")
+    action = action:lower()
+    if uid == "" then warn("Use: anx note <room id> [edit|append|delete]") return end
+    if action == "window" and here(uid) then
+      -- tapped in the notes window: a menu where the finger is
+      local win = "twx_" .. WIN
+      action = ACTIONS[tonumber(WindowMenu(win, WindowInfo(win, 14), WindowInfo(win, 15), "!Edit...|Append...|-|Delete")) or 0]
+      if not action then return end
+    end
+    note_action(uid, action)
+  elseif first == "write" then
+    Execute("mapper addnote")   -- the mapper's own dialog, with the room's note to change
+    refresh()
+  elseif first == "help" then
+    help()
+  elseif first == "area" then
+    if arg == "" then warn("Use: anx area <keyword>") return end
+    show_area(arg, false)
+  elseif first == "find" or first == "search" then
+    if arg == "" then warn("Use: anx find <text>") return end
+    local like = q("%" .. arg:gsub("[%%_]", "") .. "%")
+    local rows = note_rows("b.notes LIKE " .. like .. " OR r.area LIKE " .. like .. " OR b.uid = " .. q(arg))
+    if not rows then return end
+    if #rows == 0 then say("No notes match '" .. arg .. "'.") return end
+    show_main("Notes matching '" .. arg .. "'", rows, true)
+  elseif first == "auto" then
+    on_off("auto", arg, "Notes when you enter an area")
+  elseif first == "links" then
+    on_off("links", arg, "Clickable text")
+  elseif first == "colour" or first == "color" then
+    set_colour(arg)
+  elseif first == "to" and (arg == "main" or arg == "window" or arg == "both") then
+    SetVariable("to", arg)
+    say("Area notes go to: " .. (arg == "main" and "the main window" or (arg == "window" and "the notes window" or "the main window and the notes window")) .. ".")
+    refresh()
+  elseif first == "to" then
+    say("Area notes go to: " .. show_to() .. ". Use 'anx to main|window|both'.")
+  elseif first == "close" then
+    local tw = textwindow()
+    if tw then tw.Close(WIN) end
+  else
+    add_note(rest)
+  end
+end
+]]>
+</script>
+</muclient>
