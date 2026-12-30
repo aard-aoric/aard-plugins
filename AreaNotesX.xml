@@ -11,7 +11,7 @@
     save_state="y"
     date_written="2026-12-30 12:00:00"
     requires="5.07"
-    version="1.6"
+    version="1.7"
     >
 <description trim="y">
 <![CDATA[
@@ -40,6 +40,8 @@ Commands:
   anx note <room id> [edit|append|delete]   the same, typed
   anx colour id|note [colour]   the colour of the room ids or the note text;
                        no colour opens a colour picker (default cyan, white)
+  anx fit on|off       the notes window sizes itself to the notes (default on);
+                       off: it keeps the size you drag it to and scrolls
   anx to main|window|both   where the notes go: the main window (default),
                        a TextWindowX window ('areanotesx'), or both
   anx close            close the notes window
@@ -67,6 +69,7 @@ local function warn(msg) ColourNote("red", "yellow", "[" .. TAG .. "] " .. msg) 
 -- settings (defaults in code: an XML <variables> default would override the saved value)
 local function auto_on() return GetVariable("auto") ~= "off" end
 local function links_on() return GetVariable("links") ~= "off" end
+local function fit_on() return GetVariable("fit") ~= "off" end
 local DEFAULT_COLOUR = { id = "cyan", note = "white" }
 local function colour(which) return GetVariable("colour_" .. which) or DEFAULT_COLOUR[which] end
 
@@ -186,7 +189,7 @@ local function show_window(zone, rows)
     title = string.format("Notes: %s (%d)", zone, #rows),
     lines = lines,
     scroll = "top",
-    fit = true, max_width = 700, refit = true,
+    fit = fit_on(), max_width = 700, refit = fit_on(),   -- 1.7: anx fit on|off
     close_tooltip = "Close notes (anx close)",
     -- the right-click menu (TextWindowX 1.29); Change Font... is TextWindowX's own
     menu = {
@@ -194,6 +197,7 @@ local function show_window(zone, rows)
       { label = "-" },
       { label = "Clickable Text", command = "anx links " .. (links_on() and "off" or "on"), checked = links_on() },
       { label = "Notes On Entering An Area", command = "anx auto " .. (auto_on() and "off" or "on"), checked = auto_on() },
+      { label = "Auto-Fit Window To Notes", command = "anx fit " .. (fit_on() and "off" or "on"), checked = fit_on() },
       { label = "Show Notes In", sub = {
         { label = "Main Window", command = "anx to main", checked = to == "main" },
         { label = "This Window", command = "anx to window", checked = to == "window" },
@@ -333,7 +337,7 @@ local function set_colour(arg)
   refresh()
 end
 
-local COMMANDS = { help = true, add = true, note = true, write = true, area = true, find = true, search = true, auto = true, links = true,
+local COMMANDS = { help = true, add = true, note = true, write = true, area = true, find = true, search = true, auto = true, links = true, fit = true,
                    colour = true, color = true, to = true, close = true }
 
 function anx_command(name, line, wc)
@@ -382,6 +386,12 @@ function anx_command(name, line, wc)
     on_off("auto", arg, "Notes when you enter an area")
   elseif first == "links" then
     on_off("links", arg, "Clickable text")
+  elseif first == "fit" then
+    -- 1.7 (user 31 Dec, arranging the layout): off = the window keeps the size you give it. Also saved as the window's
+    -- TextWindowX settings, which win over the spec (an earlier 'twin set areanotesx fit/refit' would undo this toggle).
+    local tw = textwindow()
+    if tw and (arg == "on" or arg == "off") then tw.Configure(WIN, { fit = arg == "on", refit = arg == "on" }) end
+    on_off("fit", arg, "Auto-fit the notes window")
   elseif first == "colour" or first == "color" then
     set_colour(arg)
   elseif first == "to" and (arg == "main" or arg == "window" or arg == "both") then
