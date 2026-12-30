@@ -11,7 +11,7 @@
     save_state="y"
     date_written="2026-12-30 12:00:00"
     requires="5.07"
-    version="1.7"
+    version="1.8"
     >
 <description trim="y">
 <![CDATA[
@@ -296,6 +296,11 @@ function anx_room_changed()
   last_zone = zone
   if auto_on() then show_area(zone, true) end
 end
+
+-- 1.8 (user 31 Dec: no Auto-Fit item after reloading AreaNotesX): an open notes window kept the menu of the anx that
+-- drew it, until the next area. A (re)loaded anx draws it again, once the other plugins are loaded too.
+function anx_refresh() refresh() end
+function OnPluginInstall() DoAfterSpecial(1, "anx_refresh()", sendto.script) end
 
 function OnPluginBroadcast(msg, id, name, text)
   -- printing from inside a GMCP handler breaks the triggers of the next game line: show the notes from a timer
