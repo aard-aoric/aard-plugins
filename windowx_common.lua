@@ -269,8 +269,10 @@ function wx.dress(w, name, o)
          if is_close and help_cmd:lower() ~= "off" then
             local font, pad = self.title_font, Theme.TITLE_PADDING
             local button_width = WindowTextWidth(self.id, font, help_label) + (2 * pad) + 4
+            local tip = (type(o.help_menu) == "table" and #o.help_menu > 0) and "Menu"
+               or ((help_label == "?" and "Help (" or "(") .. help_cmd .. ")")
             ThemedWindowClass.add_3d_text_button(self, self.id .. "_help", WindowInfo(self.id, 3) - button_width - 1, -1, help_label, false,
-               (type(o.help_menu) == "table" and #o.help_menu > 0) and "Menu" or ((help_label == "?" and "Help (" or "(") .. help_cmd .. ")"), ThemedWindowClass.LeftButtonOnlyCallback, help_click, font, pad, pad)
+               tip, ThemedWindowClass.LeftButtonOnlyCallback, help_click, font, pad, pad)
          end
          return right, bottom
       end

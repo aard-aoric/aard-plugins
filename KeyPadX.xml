@@ -841,7 +841,11 @@ local function set_setting(text)
   if key == "default" then
     for _, k in ipairs(COLOUR_KEYS) do DeleteVariable("kp_c_" .. k) end
     for k in pairs(NUMBER_KEYS) do DeleteVariable("kp_n_" .. k) end
-    DeleteVariable("kp_shape") DeleteVariable("kp_f_rowgap") DeleteVariable("kp_f_compass") DeleteVariable("kp_f_compassgap") DeleteVariable("kp_f_bold") DeleteVariable("kp_theme") DeleteVariable("kp_snapstyle") DeleteVariable("kp_tabchar") DeleteVariable("kp_tabl") DeleteVariable("kp_tabr") DeleteVariable("kp_tabal") DeleteVariable("kp_tabar") DeleteVariable("kp_tabachar") DeleteVariable("kp_n_tabgap") DeleteVariable("kp_f_tabtrim") DeleteVariable("kp_f_tabextend") DeleteVariable("kp_tabcorner") for _, k in ipairs(LABEL_KEYS) do DeleteVariable("kp_l_" .. k) end
+    for _, k in ipairs({ "shape", "f_rowgap", "f_compass", "f_compassgap", "f_bold", "theme", "snapstyle", "tabchar", "tabl", "tabr",
+                         "tabal", "tabar", "tabachar", "n_tabgap", "f_tabtrim", "f_tabextend", "tabcorner" }) do
+      DeleteVariable("kp_" .. k)
+    end
+    for _, k in ipairs(LABEL_KEYS) do DeleteVariable("kp_l_" .. k) end
     SaveState()
     print_action("kpad", "Pad look reset to the standard one.")
     refresh()
