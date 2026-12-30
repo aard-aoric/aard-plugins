@@ -4,6 +4,9 @@ MUSHclient plugins for [Aardwolf](https://www.aardwolf.com) by Aoric.
 
 Install: copy the `.xml` file into MUSHclient's `worlds/plugins` folder, then add it with File > Plugins > Add.
 
+Some plugins can show their text in a window of their own, drawn by TextWindowX: see
+[TextWindowX.md](TextWindowX.md) for installing it, restyling its windows, and using it from your own plugin.
+
 ## BidX
 
 Makes the item numbers in Aardwolf's auction lists (`bid`, `rbid`, `lbid`) and live auction
