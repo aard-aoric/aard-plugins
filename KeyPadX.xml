@@ -41,10 +41,10 @@ Commands:
                            click [<>] again to cancel)
   kpad list                list your buttons (a switched-off one is marked (off): its command
                            starts with #, so it stays in the list but is not shown on the pad)
-  kpad snap next           load the next saved snapshot, wrapping round
-                           (the top row of the pad has a cyan button per snapshot: [S1] [S2] [S3] [S4].
-                           Click a saved one to load it; the current one is highlighted.
-                           Click an empty (grey) one to save the current buttons into it.)
+  kpad snap next           load the next saved snapshot, wrapping round (the top row of the pad has
+                           a cyan button per snapshot: [S1] [S2] [S3] [S4]. Click a saved one to
+                           load it; the current one is highlighted. Click an empty (grey) one to
+                           save the current buttons into it.)
   (the pad's window title shows the current snapshot's name; adding, removing, editing or
    swapping buttons updates that snapshot automatically, no need to save again)
   kpad snap                show the 4 snapshots (saved button layouts; click one to load it)
@@ -58,11 +58,11 @@ Commands:
   kpad move <x> <y>        put the pad at that screen position (+n/-n = move by that much)
   kpad size <w> <h>        set the pad's size in pixels (+n/-n = relative)
                            (for when dragging with the mouse doesn't work; needs TextWindowX 1.4)
-  The buttons and tabs wrap to the pad's width: make the window narrower and they move
-  onto more rows, wider and they share rows. The pad never gets narrower than its control row ([+] .. [<>],
-  always on one row), the N S E W cross or its widest button: made narrower, it widens
-  back to that when you let go. Narrower than the whole directions block, the U / look / D
-  buttons go on a row under the cross.
+  The buttons and tabs wrap to the pad's width: make the window narrower and they move onto more
+  rows, wider and they share rows. The pad never gets narrower than its control row ([+] .. [<>],
+  always on one row), the N S E W cross or its widest button: made narrower, it widens back to that
+  when you let go. Narrower than the whole directions block, the U / look / D buttons go on a row
+  under the cross.
   The height is yours: drag it taller and the control row stays at the bottom, with room
   above it. It never gets shorter than all the buttons (needs TextWindowX 1.22), unless you
   turn on scrolling ('twin set kpad scrollable on', TextWindowX 1.27): then the rest scrolls.
@@ -71,59 +71,72 @@ Look (colours and button shape):
   kpad set                 show the current settings (in their own window)
   The * button in the pad's title bar is a menu: Settings, Themes, Auto-fit (on/off), Help.
   kpad set <colour setting> <colour>
-      colour settings: button (button background), text (shortcut label),
-      nav (direction label), plus ([+] label), minus ([-] label, and its
-      background while removing), edit ([~] label, and its background while
-      editing), swap ([<>] label, and the picked button's background), cbtn ([C] label; grey while the directions are hidden), snap ([S1]-[S4] labels), tabline (tabs rule), tabedge (tabs left/right characters), delete
-      (shortcut background while removing), editbg (shortcut background while
-      editing), swapbg (shortcut background while swapping)
+      colour settings: button (button background), text (shortcut label), nav (direction label),
+      plus ([+] label), minus ([-] label, and its background while removing), edit ([~] label, and
+      its background while editing), swap ([<>] label, and the picked button's background), cbtn
+      ([C] label; grey while the directions are hidden), snap ([S1]-[S4] labels), tabline (tabs
+      rule), tabedge (tabs left/right characters), delete (shortcut background while removing),
+      editbg (shortcut background while editing), swapbg (shortcut background while swapping)
       <colour> is a name (red, orange, silver...) or #RRGGBB.
   kpad set shape plain|brackets|round|angle|pipe
       plain  = coloured block,  brackets = [ home ],  round = ( home ),
       angle  = < home >,  pipe = | home |
-  kpad set padding <0-4>   spaces inside each button, left and right of the label (not the snapshot tabs:
-                           they always have one space)
+  kpad set padding <0-4>   spaces inside each button, left and right of the label (not the snapshot
+                           tabs: they always have one space)
   kpad set gap <0-4>       spaces between buttons
   kpad set spread <0-10>   spaces between the N S E W block and the U / look / D column (default 4)
   kpad set snapstyle buttons|tabs
                            how the snapshot row looks: buttons (default), or tab labels with a rule
                            across the pad that is open under the current tab
-  kpad set tabchar <char>  the rule character for tabs (default _; non-ASCII characters make the window too wide)
-  kpad set tableft <chars>   the 1-2 ASCII characters before each tab label, e.g. | or [   ('none' clears)
-  kpad set tabright <chars>  the same after each label, e.g. | or ]
-                           (colours: kpad set tabline <colour> for the rule, kpad set tabedge <colour> for these)
-  kpad set tabactiveleft <chars>   the current tab's own left characters (all other tabs keep tableft);
+  kpad set tabchar <char>  the rule character for tabs (default _; non-ASCII characters make the
+                           window too wide)
+  kpad set tableft <chars>   the 1-2 ASCII characters before each tab label, e.g. | or [   ('none'
+                             clears)
+  kpad set tabright <chars>  the same after each label, e.g. | or ] (colours: kpad set tabline
+                             <colour> for the rule, kpad set tabedge <colour> for these)
+  kpad set tabactiveleft <chars>   the current tab's own left characters (all other tabs keep
+                                   tableft);
   kpad set tabactiveright <chars>  and right ones. Not set = same as the general ones; 'none' = no
-                           character on the current tab; 'default' = back to the general ones.
-                           kpad set tabactiveedge <colour> is their colour (not set = tabedge's; 'default' un-sets it)
-  kpad set tabcorner <char>  tabs style: a character at the two ends of the rule beside the current tab's gap,
-                           e.g. '  (not where the gap is at the pad's edge); 'none' = off (default)
-  kpad set tabextend on|off  tabs style: carry the rule on past the last tab to the pad's right edge (default on;
-                           it always stops at the open gap when the last tab is the current one)
-  kpad set tabtrim on|off  tabs style: leave out the border on the outer side of the first and last tab
-                           (S1 shows ' S1 |' and S4 shows '| S4'; default off)
+                                   character on the current tab; 'default' = back to the general
+                                   ones. kpad set tabactiveedge <colour> is their colour (not set =
+                                   tabedge's; 'default' un-sets it)
+  kpad set tabcorner <char>  tabs style: a character at the two ends of the rule beside the current
+                             tab's gap, e.g. '  (not where the gap is at the pad's edge); 'none' =
+                             off (default)
+  kpad set tabextend on|off  tabs style: carry the rule on past the last tab to the pad's right edge
+                             (default on; it always stops at the open gap when the last tab is the
+                             current one)
+  kpad set tabtrim on|off  tabs style: leave out the border on the outer side of the first and last
+                           tab (S1 shows ' S1 |' and S4 shows '| S4'; default off)
   kpad set tabgap <0-4>    spaces between the tabs (default: the same as 'gap')
-  kpad set tabactivechar <char>   the rule character under the current tab (default: a space = open);
-                           kpad set tabactiveline <colour> colours it (not set = tabline's)
-  kpad set tabback <colour>  tabs style: background of the tabs that are not current, the gaps between them and past the last tab (default black)
+  kpad set tabactivechar <char>   the rule character under the current tab (default: a space =
+                                  open); kpad set tabactiveline <colour> colours it (not set =
+                                  tabline's)
+  kpad set tabback <colour>  tabs style: background of the tabs that are not current, the gaps
+                             between them and past the last tab (default black)
   kpad set autofit on|off  on: the pad's height follows its buttons (no empty room); off (default):
                            the height is yours (drag it), never shorter than the buttons
   kpad set rowgap on|off   a blank line between rows of shortcut buttons
-  kpad set compass on|off  show or hide the N S E W U D directions (the [C] button after the snapshots S1-S4 does this)
+  kpad set compass on|off  show or hide the N S E W U D directions (the [C] button after the
+                           snapshots S1-S4 does this)
   kpad set compassgap on|off  a blank line between the rows of the directions (default on)
   kpad set fontsize <6-40> the pad's text size (default: your output font size)
   kpad set font <name>     the pad's font (default: your output font)
   kpad set label add|del|edit|swap|compass|snap <text>
-                           the symbol on a control button (1-3 characters). Defaults: add +,
-                           del -, edit ~, swap <>, compass C, snap S   ('kpad set label swap default' resets one)
-  kpad set bold on|off     bold text on the fixed buttons: the directions and the control row ([+] [-] [~] [<>]) and the snapshot row (with [C])
-                           (default on; your own shortcut buttons stay normal)
+                           the symbol on a control button (1-3 characters). Defaults: add +, del -,
+                           edit ~, swap <>, compass C, snap S   ('kpad set label swap default'
+                           resets one)
+  kpad set bold on|off     bold text on the fixed buttons: the directions and the control row ([+]
+                           [-] [~] [<>]) and the snapshot row (with [C]) (default on; your own
+                           shortcut buttons stay normal)
   kpad set default         back to the standard look (your buttons are kept)
 
 Themes (a ready-made set of colours, shape, padding and gap):
-  kpad colours [text]      list the colour names you can use in 'kpad set <setting> <colour>', each shown in
-                           its own colour (with text: only names containing it, e.g. kpad colours blue)
-  kpad theme               list the themes with a preview (in their own window; click a name to apply it)
+  kpad colours [text]      list the colour names you can use in 'kpad set <setting> <colour>', each
+                           shown in its own colour (with text: only names containing it, e.g. kpad
+                           colours blue)
+  kpad theme               list the themes with a preview (in their own window; click a name to
+                           apply it)
   kpad theme <name>        apply one: default, ember, ocean, forest, neon, royal,
                            mono, sakura, terminal, sunset
   Changing a single setting afterwards ('kpad set ...') keeps the rest of the theme.
@@ -152,13 +165,15 @@ kpad reset, kpad set fontsize, kpad set font (no twin commands needed).
 <script>
 <![CDATA[
 require "ppi"
-dofile(GetPluginInfo(GetPluginID(), 20) .. "colored_print.lua")   -- 1.47: messages use the shared printers ("[kpad] ...")
+-- 1.47: messages use the shared printers ("[kpad] ...")
+dofile(GetPluginInfo(GetPluginID(), 20) .. "colored_print.lua")
 
 local TW_ID = "7ec8ab3ef1c712084b430e1e"   -- TextWindowX
 local WIN = "kpad"
 local FIELD, REC = "~|~", "~;~"            -- separators inside the saved button list
 
-local COLOUR_KEYS = {"button", "text", "nav", "plus", "minus", "edit", "swap", "cbtn", "snap", "tabline", "tabedge", "tabactiveedge", "tabactiveline", "tabback", "delete", "editbg", "swapbg"}
+local COLOUR_KEYS = {"button", "text", "nav", "plus", "minus", "edit", "swap", "cbtn", "snap",
+    "tabline", "tabedge", "tabactiveedge", "tabactiveline", "tabback", "delete", "editbg", "swapbg"}
 local COLOUR_DEFAULTS = {                  -- BGR numbers, as MUSHclient uses them
   button = 0x553311, text = 0xFFFFFF, nav = 0xFFFF55,
   plus = 0xFFA64D,     -- bright blue  #4DA6FF
@@ -167,11 +182,15 @@ local COLOUR_DEFAULTS = {                  -- BGR numbers, as MUSHclient uses th
   swap = 0x33CCFF,     -- bright amber #FFCC33
   cbtn = 0xFF66CC,     -- bright violet #CC66FF
   snap = 0xE6E633,     -- bright cyan  #33E6E6
-  tabline = 0x808080, tabedge = 0x808080, tabactiveedge = 0x808080, tabactiveline = 0x808080, tabback = 0x000000,   -- tabs style: the rule under the tabs, and the left/right characters
+  -- tabs style: the rule under the tabs, and the left/right characters
+  tabline = 0x808080, tabedge = 0x808080, tabactiveedge = 0x808080, tabactiveline = 0x808080,
+      tabback = 0x000000,
   delete = 0x000066, editbg = 0x1A4D0A, swapbg = 0x004455,   -- dark amber #554400
 }
-local COLOUR_FALLBACK = {tabactiveedge = "tabedge", tabactiveline = "tabline"}   -- not set = the general colour
-local SHAPES = {plain = {"", ""}, brackets = {"[", "]"}, round = {"(", ")"}, angle = {"<", ">"}, pipe = {"|", "|"}}
+-- not set = the general colour
+local COLOUR_FALLBACK = {tabactiveedge = "tabedge", tabactiveline = "tabline"}
+local SHAPES = {plain = {"", ""}, brackets = {"[", "]"}, round = {"(", ")"}, angle = {"<", ">"},
+    pipe = {"|", "|"}}
 local SHAPE_NAMES = {"plain", "brackets", "round", "angle", "pipe"}
 local NUMBER_KEYS = {                      -- key = {default, min, max}
   padding = {1, 0, 4}, gap = {1, 0, 4}, spread = {4, 0, 10},
@@ -183,18 +202,25 @@ local DEFAULT_BUTTONS = {
 }
 local NAV = {                              -- compass rows; "" is an empty cell
   {"", {"N", "n", "north"}, "", "", {"U", "u", "up"}},
-  {{"W", "w", "west"}, {"x", "exits", "show the exits"}, {"E", "e", "east"}, "", {"look", "look", "look at the room"}},
+  {{"W", "w", "west"}, {"x", "exits", "show the exits"}, {"E", "e", "east"}, "", {"look", "look",
+      "look at the room"}},
   {"", {"S", "s", "south"}, "", "", {"D", "d", "down"}},
 }
 
-local SNAP_SLOTS = 4                       -- snapshot slots (S1-S4): the buttons / tabs on the top row(s)
-local TWX_RESIZED = 7201                   -- TextWindowX broadcast: a window was resized with the mouse (or twin size); text = its name
-local FIRST_COLS = 40                      -- width in characters for the very first layout, before the window exists
+-- snapshot slots (S1-S4): the buttons / tabs on the top row(s)
+local SNAP_SLOTS = 4
+-- TextWindowX broadcast: a window was resized with the mouse (or twin size); text = its name
+local TWX_RESIZED = 7201
+-- width in characters for the very first layout, before the window exists
+local FIRST_COLS = 40
 
 local LABEL_KEYS = {"add", "del", "edit", "swap", "compass", "snap"}
-local LABEL_DEFAULTS = {add = "+", del = "-", edit = "~", swap = "<>", compass = "C", snap = "S"}   -- the symbols on the control row; 'kpad set label' changes them
+-- the symbols on the control row; 'kpad set label' changes them
+local LABEL_DEFAULTS = {add = "+", del = "-", edit = "~", swap = "<>", compass = "C", snap = "S"}
 
-local mode = nil                           -- "delete" after [-], "edit" after [~], "swap" after [<>]: the next shortcut button clicked is removed / edited / swapped
+-- "delete" after [-], "edit" after [~], "swap" after [<>]: the next shortcut button clicked is
+-- removed / edited / swapped
+local mode = nil
 local swap_from = nil                      -- label of the first button picked in swap mode
 
 -- ---------------------------------------------------------------- saved settings
@@ -240,7 +266,8 @@ local function snap_label(n)          -- the snapshot button's text: "S" and the
   return get_label("snap") .. n
 end
 
-local function snap_title()           -- window title: the current snapshot's name, or "Pad" when none
+-- window title: the current snapshot's name, or "Pad" when none
+local function snap_title()
   local cur = GetVariable("kp_snap_cur")
   if not cur or GetVariable("kp_snap_" .. cur) == nil then return "Pad" end
   local name = GetVariable("kp_snapname_" .. cur)
@@ -267,17 +294,22 @@ local function save_buttons(list)
   for _, b in ipairs(list) do recs[#recs + 1] = b[1] .. FIELD .. b[2] end
   local raw = table.concat(recs, REC)
   SetVariable("kp_buttons", raw)
-  local cur = GetVariable("kp_snap_cur")   -- the current snapshot follows every change (add, remove, edit, swap)
+  -- the current snapshot follows every change (add, remove, edit, swap)
+  local cur = GetVariable("kp_snap_cur")
   if cur and GetVariable("kp_snap_" .. cur) ~= nil then SetVariable("kp_snap_" .. cur, raw) end
   SaveState()
 end
 
 -- ---------------------------------------------------------------- drawing
 
--- a button; its click sound is TextWindowX's (1.60: it was 'sfx click' here, before TextWindowX 1.31 clicked on every link)
+-- a button; its click sound is TextWindowX's (1.60: it was 'sfx click' here, before TextWindowX
+-- 1.31 clicked on every link)
 local function run(text, colour, command, hint, back, bold)
-  return {text = text, textcolour = colour, backcolour = back or get_colour("button"), command = command, hint = hint,
-          bold = (bold and get_flag("bold")) or nil}   -- bold: the fixed buttons (directions, the control row ([+] [-] [~] [<>]) and the snapshot row with [C])
+  return {text = text, textcolour = colour, backcolour = back or get_colour("button"),
+      command = command, hint = hint,
+          -- bold: the fixed buttons (directions, the control row ([+] [-] [~] [<>]) and the
+          -- snapshot row with [C])
+          bold = (bold and get_flag("bold")) or nil}
 end
 
 local function line_width(runs)
@@ -286,8 +318,10 @@ local function line_width(runs)
   return w
 end
 
--- 1.48: packs cells (each a list of runs) into lines no wider than cols, with gap spaces between the cells of a line
--- (none at the ends); a cell wider than cols gets a line of its own. Returns the lines and, per line, {first, last} cell index.
+-- 1.48: packs cells (each a list of runs) into lines no wider than cols, with gap spaces between
+-- the cells of a line
+-- (none at the ends); a cell wider than cols gets a line of its own. Returns the lines and, per
+-- line, {first, last} cell index.
 local function flow(cells, cols, gap, gap_run)
   local lines, spans, line, w = {}, {}, nil, 0
   for i, cell in ipairs(cells) do
@@ -307,10 +341,12 @@ local function flow(cells, cols, gap, gap_run)
   return lines, spans
 end
 
--- cols = how many characters fit across the pad's window (1.48: every row of buttons and tabs wraps to it)
+-- cols = how many characters fit across the pad's window (1.48: every row of buttons and tabs wraps
+-- to it)
 local function build_lines(cols)
   local compass = {}   -- the direction block (a list of lines; it does not wrap)
-  local cross, side, cross_w = {}, {}, 0   -- 1.50: the N S E W cross alone, the U / look / D cells, the cross's width
+  -- 1.50: the N S E W cross alone, the U / look / D cells, the cross's width
+  local cross, side, cross_w = {}, {}, 0
   local deco = SHAPES[get_shape()]
   local pad, gap = get_number("padding"), get_number("gap")
   local function plain(n) return {text = string.rep(" ", n), textcolour = get_colour("text")} end
@@ -336,13 +372,16 @@ local function build_lines(cols)
           runs[#runs + 1] = plain(col == 4 and get_number("spread") or widths[col] + gap)
         else
           if left > 0 then runs[#runs + 1] = plain(left) end
-          runs[#runs + 1] = run(face(c[1], 1), get_colour("nav"), c[2], c[2], nil, true)   -- hover text = the command
+          -- hover text = the command
+          runs[#runs + 1] = run(face(c[1], 1), get_colour("nav"), c[2], c[2], nil, true)
           if col < #row then runs[#runs + 1] = plain(widths[col] - w - left + gap) end
         end
-        if col == 3 then   -- 1.50: the N S E W cross alone (columns 1-3, no gap after E), for a narrow pad
+        -- 1.50: the N S E W cross alone (columns 1-3, no gap after E), for a narrow pad
+        if col == 3 then
           local c3 = {}
           for i, r in ipairs(runs) do c3[i] = r end
-          c3[#c3] = plain(c == "" and widths[col] or widths[col] - w - left)   -- the last run was that cell's space + gap
+          -- the last run was that cell's space + gap
+          c3[#c3] = plain(c == "" and widths[col] or widths[col] - w - left)
           cross[#cross + 1] = c3
         end
       end
@@ -358,20 +397,24 @@ local function build_lines(cols)
     cross_w = widths[1] + widths[2] + widths[3] + 2 * gap
   end
 
-  local short_cells = {}   -- one cell per shortcut button; a switched-off button (its command starts with #) is not shown
+  -- one cell per shortcut button; a switched-off button (its command starts with #) is not shown
+  local short_cells = {}
   for _, b in ipairs(get_buttons()) do
     if b[2]:sub(1, 1) ~= "#" then
       local command, hint, back = b[2], b[2], nil   -- hover text = the command
       if mode == "delete" then
-        command, hint, back = "kpad del " .. b[1], b[2] .. "   (click to REMOVE this button)", get_colour("delete")
+        command, hint, back = "kpad del " .. b[1], b[2] .. "   (click to REMOVE this button)",
+            get_colour("delete")
       elseif mode == "edit" then
-        command, hint, back = "kpad edit " .. b[1], b[2] .. "   (click to CHANGE this command)", get_colour("editbg")
+        command, hint, back = "kpad edit " .. b[1], b[2] .. "   (click to CHANGE this command)",
+            get_colour("editbg")
       end
       local text_colour = get_colour("text")
       if mode == "swap" then
         command, back = "kpad swap " .. b[1], get_colour("swapbg")
         if swap_from and swap_from:lower() == b[1]:lower() then
-          hint, back, text_colour = b[2] .. "   (picked: click it again to unpick)", get_colour("swap"), 0x000000
+          hint, back, text_colour = b[2] .. "   (picked: click it again to unpick)",
+              get_colour("swap"), 0x000000
         elseif swap_from then
           hint = b[2] .. "   (click to swap places with '" .. swap_from .. "')"
         else
@@ -389,10 +432,14 @@ local function build_lines(cols)
     return {run(face(label), colour, command, hint, back, true)}
   end
   local control_cells = {
-    control(get_label("add"), "plus", "add", "kpad add", "add a button (asks for the alias or command)"),
-    control(get_label("del"), "minus", "delete", "kpad delmode", mode == "delete" and "cancel removing" or "then click a button to remove it"),
-    control(get_label("edit"), "edit", "edit", "kpad editmode", mode == "edit" and "cancel editing" or "then click a button to change its command"),
-    control(get_label("swap"), "swap", "swap", "kpad swapmode", mode == "swap" and "cancel swapping" or "then click two buttons to swap their places"),
+    control(get_label("add"), "plus", "add", "kpad add",
+        "add a button (asks for the alias or command)"),
+    control(get_label("del"), "minus", "delete", "kpad delmode", mode == "delete"
+        and "cancel removing" or "then click a button to remove it"),
+    control(get_label("edit"), "edit", "edit", "kpad editmode", mode == "edit" and "cancel editing"
+        or "then click a button to change its command"),
+    control(get_label("swap"), "swap", "swap", "kpad swapmode", mode == "swap" and "cancel swapping"
+        or "then click two buttons to swap their places"),
   }
   local function shortcut_lines(width)   -- the shortcut rows, wrapped to width
     local out, row_gap = {}, get_flag("rowgap")
@@ -402,44 +449,56 @@ local function build_lines(cols)
     end
     return out
   end
-  -- 1.51 (user 16 Dec, phone: "the button control row should always be at the bottom ... the width should be where [C] is"):
-  -- the control row is one row (it sets the narrowest width) and goes under everything; show() puts the room of a taller pad above it
+  -- 1.51 (user 16 Dec, phone: "the button control row should always be at the bottom ... the width
+  -- should be where [C] is"):
+  -- the control row is one row (it sets the narrowest width) and goes under everything; show() puts
+  -- the room of a taller pad above it
   -- (1.58: [C] moved to the end of the snapshot row)
   local control_line = flow(control_cells, math.huge, gap, plain)[1]
 
   local tabs = GetVariable("kp_snapstyle") == "tabs"
-  local tgap = tonumber(GetVariable("kp_n_tabgap")) or gap   -- space between tabs (tabgap; not set = the button gap)
-  local snap_cells, tabcells = {}, {}   -- one cell per snapshot slot; tabs style: {width, current} per cell for the rule lines
+  -- space between tabs (tabgap; not set = the button gap)
+  local tgap = tonumber(GetVariable("kp_n_tabgap")) or gap
+  -- one cell per snapshot slot; tabs style: {width, current} per cell for the rule lines
+  local snap_cells, tabcells = {}, {}
   local cur = tonumber(GetVariable("kp_snap_cur"))
-  -- 1.58 (user 24 Dec, phone): the [C] compass toggle is the last cell of this row (after S4), not on the control row
+  -- 1.58 (user 24 Dec, phone): the [C] compass toggle is the last cell of this row (after S4), not
+  -- on the control row
   local compass_on = get_flag("compass")
   for n = 1, SNAP_SLOTS + 1 do
     local is_c = n > SNAP_SLOTS
     local raw = (not is_c) and GetVariable("kp_snap_" .. n) or nil
     local name = GetVariable("kp_snapname_" .. n)
     if not name or name == "" then name = "snapshot " .. n end
-    local label, colour, back, command, hint = snap_label(n), get_colour("snap"), nil, "kpad snap load " .. n, "load " .. name
+    local label, colour, back, command, hint = snap_label(n), get_colour("snap"), nil,
+        "kpad snap load " .. n, "load " .. name
     if is_c then
       label, colour = get_label("compass"), compass_on and get_colour("cbtn") or 0x808080
       command = compass_on and "kpad set compass off" or "kpad set compass on"
       hint = compass_on and "hide the N S E W U D directions" or "show the N S E W U D directions"
     elseif raw == nil then
-      colour, command, hint = 0x808080, "kpad snap save " .. n, "empty: click to save the current buttons as snapshot " .. n
+      colour, command, hint = 0x808080, "kpad snap save " .. n,
+          "empty: click to save the current buttons as snapshot " .. n
     elseif cur == n then
       colour, back, hint = 0x000000, get_colour("snap"), name .. " (current)"
     end
     local cell = {}
     if tabs then
-      -- a tab label: no background at all; the current tab uses the shortcut text colour and the rule is open under it
-      local text = " " .. label .. " "   -- 1.56: one space, whatever the padding (bigger phone buttons keep the tabs as they were)
+      -- a tab label: no background at all; the current tab uses the shortcut text colour and the
+      -- rule is open under it
+      -- 1.56: one space, whatever the padding (bigger phone buttons keep the tabs as they were)
+      local text = " " .. label .. " "
       local active = (not is_c) and cur == n and raw ~= nil
-      -- the current tab has its own left/right characters and colour; each falls back to the general one when not set
+      -- the current tab has its own left/right characters and colour; each falls back to the
+      -- general one when not set
       local left = GetVariable(active and "kp_tabal" or "kp_tabl") or GetVariable("kp_tabl") or ""
       local right = GetVariable(active and "kp_tabar" or "kp_tabr") or GetVariable("kp_tabr") or ""
-      local edge = get_colour((active and GetVariable("kp_c_tabactiveedge")) and "tabactiveedge" or "tabedge")
+      local edge = get_colour((active and GetVariable("kp_c_tabactiveedge")) and "tabactiveedge"
+          or "tabedge")
       local tback = active and 0 or get_colour("tabback")   -- the current tab stays on black
       if active then colour = get_colour("text") end   -- like the shortcut buttons
-      if GetVariable("kp_f_tabtrim") == "1" then       -- tabtrim: no border on the outer sides of the first and last tab
+      -- tabtrim: no border on the outer sides of the first and last tab
+      if GetVariable("kp_f_tabtrim") == "1" then
         if n == 1 then left = "" end
         if is_c then right = "" end
       end
@@ -453,7 +512,8 @@ local function build_lines(cols)
     snap_cells[n] = cell
   end
 
-  -- the snapshot row(s) on top. Tabs: per row of tabs, the label line and under it a rule across the pad that is open
+  -- the snapshot row(s) on top. Tabs: per row of tabs, the label line and under it a rule across
+  -- the pad that is open
   -- under the current tab
   local function with_snapshots(lines)
     local top = {}
@@ -461,14 +521,21 @@ local function build_lines(cols)
       for _, l in ipairs((flow(snap_cells, cols, gap, plain))) do top[#top + 1] = l end
       top[#top + 1] = {plain(1)}
     else
-      local function tab_gap(n) return {text = string.rep(" ", n), textcolour = get_colour("text"), backcolour = get_colour("tabback")} end
+      local function tab_gap(n) return {text = string.rep(" ", n), textcolour = get_colour("text"),
+          backcolour = get_colour("tabback")} end
       local ch = GetVariable("kp_tabchar")
-      if not ch or ch == "" then ch = "_" end   -- plain ASCII: a multi-byte line character gets measured byte by byte and widens the window
-      local function rule(n) return {text = string.rep(ch, n), textcolour = get_colour("tabline")} end
-      local ach = GetVariable("kp_tabachar")     -- the rule character under the current tab (not set = a space: open)
+      -- plain ASCII: a multi-byte line character gets measured byte by byte and widens the window
+      if not ch or ch == "" then ch = "_" end
+      local function rule(n) return {text = string.rep(ch, n),
+          textcolour = get_colour("tabline")} end
+      -- the rule character under the current tab (not set = a space: open)
+      local ach = GetVariable("kp_tabachar")
       if not ach or ach == "" then ach = " " end
-      local aline = GetVariable("kp_c_tabactiveline") and get_colour("tabactiveline") or get_colour("tabline")
-      local corner = GetVariable("kp_tabcorner")   -- tabcorner: the first and last character of the open gap, e.g. '  (not on a side at the pad's edge)
+      local aline = GetVariable("kp_c_tabactiveline") and get_colour("tabactiveline")
+          or get_colour("tabline")
+      -- tabcorner: the first and last character of the open gap, e.g. '  (not on a side at the
+      -- pad's edge)
+      local corner = GetVariable("kp_tabcorner")
       local rows, spans = flow(snap_cells, cols, tgap, tab_gap)
       for r, labels in ipairs(rows) do
         local first, last = spans[r][1], spans[r][2]
@@ -476,22 +543,28 @@ local function build_lines(cols)
         local line, open_at = {}, nil
         for i = first, last do
           local cell = tabcells[i]
-          line[#line + 1] = cell[2] and {text = string.rep(ach, cell[1]), textcolour = aline} or rule(cell[1])
+          line[#line + 1] = cell[2] and {text = string.rep(ach, cell[1]), textcolour = aline}
+              or rule(cell[1])
           if cell[2] then open_at = #line end
           if i < last and tgap > 0 then line[#line + 1] = rule(tgap) end
         end
-        -- tabextend (default on): carry the rule on to the pad's right edge, except after the row's last tab when that one is
+        -- tabextend (default on): carry the rule on to the pad's right edge, except after the row's
+        -- last tab when that one is
         -- the current tab: its open gap then ends the line, like a first tab's gap starts it
         local last_active = tabcells[last][2]
-        if cols > tabw and GetVariable("kp_f_tabextend") ~= "0" and not last_active then line[#line + 1] = rule(cols - tabw) end
+        if cols > tabw and GetVariable("kp_f_tabextend") ~= "0"
+            and not last_active then line[#line + 1] = rule(cols - tabw) end
         if corner and corner ~= "" and open_at then
           local gap_run, w = line[open_at], #line[open_at].text
-          local at_left, at_right = open_at == 1, last_active   -- the gap is at the pad's left / right edge
+          -- the gap is at the pad's left / right edge
+          local at_left, at_right = open_at == 1, last_active
           if w >= 3 then
-            gap_run.text = (at_left and gap_run.text:sub(1, 1) or corner) .. gap_run.text:sub(2, -2) .. (at_right and gap_run.text:sub(-1) or corner)
+            gap_run.text = (at_left and gap_run.text:sub(1, 1) or corner) .. gap_run.text:sub(2, -2)
+                .. (at_right and gap_run.text:sub(-1) or corner)
           end
         end
-        if cols > tabw then labels[#labels + 1] = tab_gap(cols - tabw) end   -- the tab background carries on to the pad's right edge
+        -- the tab background carries on to the pad's right edge
+        if cols > tabw then labels[#labels + 1] = tab_gap(cols - tabw) end
         top[#top + 1] = labels
         top[#top + 1] = line
       end
@@ -506,11 +579,13 @@ local function build_lines(cols)
   local widest = 0
   for _, c in ipairs(short_cells) do widest = math.max(widest, line_width(c)) end
   for _, c in ipairs(control_cells) do widest = math.max(widest, line_width(c)) end
-  -- 1.49: the narrowest the pad may get: the N S E W cross (1.50; was the whole directions block) and any single button or tab
+  -- 1.49: the narrowest the pad may get: the N S E W cross (1.50; was the whole directions block)
+  -- and any single button or tab
   local need = math.max(cross_w, widest, line_width(control_line))
   for _, c in ipairs(snap_cells) do need = math.max(need, line_width(c)) end
   if #compass > 0 and cols < left_w then
-    -- 1.50: too narrow for the whole block: the cross, then U / look / D on a row (or more) under it, centred
+    -- 1.50: too narrow for the whole block: the cross, then U / look / D on a row (or more) under
+    -- it, centred
     compass = cross
     if get_flag("compassgap") then compass[#compass + 1] = {plain(1)} end
     for _, l in ipairs((flow(side, cross_w, gap, plain))) do
@@ -536,23 +611,29 @@ end
 -- 1.63: TextWindowX, or a warning and nil
 local function textwindow_or_warn()
   local tw = textwindow()
-  if not tw then print_warning("kpad", "KeyPadX needs the TextWindowX plugin (install and enable it).") end
+  if not tw then print_warning("kpad",
+      "KeyPadX needs the TextWindowX plugin (install and enable it).") end
   return tw
 end
 
--- 1.63: a 'twin ...' command only when TextWindowX is there: without it the line went to the game as typed text
+-- 1.63: a 'twin ...' command only when TextWindowX is there: without it the line went to the game
+-- as typed text
 local function twin(args)
   if textwindow_or_warn() then Execute("twin " .. args) return true end
 end
 
--- 'twin set kpad lock off|on|layout' lives in TextWindowX's saved settings: 'kpad off' notes it, 'kpad on' (and 'kpad reset') put it back
+-- 'twin set kpad lock off|on|layout' lives in TextWindowX's saved settings: 'kpad off' notes it,
+-- 'kpad on' (and 'kpad reset') put it back
 local function remember_lock()
-  local ok, t = pcall(function() return require("json").decode(GetPluginVariable(TW_ID, "cfg_twx_" .. WIN) or "") end)
+  local ok, t = pcall(function() return require("json").decode(GetPluginVariable(TW_ID, "cfg_twx_"
+      .. WIN) or "") end)
   local lock = ok and type(t) == "table" and t.lock or nil
   if lock then SetVariable("kp_lock", lock) end
 end
 
-local function restore_lock()     -- only after 'kpad off' / 'kpad reset' wrote it: a later show (refresh) must not undo a fresh 'twin set kpad lock'
+-- only after 'kpad off' / 'kpad reset' wrote it: a later show (refresh) must not undo a fresh 'twin
+-- set kpad lock'
+local function restore_lock()
   local lock, tw = GetVariable("kp_lock"), textwindow()
   if tw and lock and lock ~= "" then tw.Configure(WIN, {lock = lock}) end
 end
@@ -560,36 +641,47 @@ end
 local function show()
   local tw = textwindow_or_warn()
   if not tw then return false end
-  -- 1.48: the buttons and tabs wrap to the window's width (yours: drag it or 'kpad size'); the height follows the rows
+  -- 1.48: the buttons and tabs wrap to the window's width (yours: drag it or 'kpad size'); the
+  -- height follows the rows
   local function cols()
     local ok, n = pcall(tw.Cols, WIN)
     return ok and type(n) == "number" and n or nil
   end
-  -- 1.51: how many lines fit down the window (TextWindowX 1.22 Rows; nil before the window exists or with an older TextWindowX)
+  -- 1.51: how many lines fit down the window (TextWindowX 1.22 Rows; nil before the window exists
+  -- or with an older TextWindowX)
   local function rows()
     local ok, n = pcall(tw.Rows, WIN)
     return ok and type(n) == "number" and n or nil
   end
-  local autofit = GetVariable("kp_f_autofit") == "1"   -- 1.53: on = the height follows the buttons (no room above the control row)
+  -- 1.53: on = the height follows the buttons (no room above the control row)
+  local autofit = GetVariable("kp_f_autofit") == "1"
   local function put(width, height)
     local lines, control, need = build_lines(width)
     local min_lines = #lines + 1
     if not autofit then
-      for _ = 1, (height or 0) - min_lines do lines[#lines + 1] = {} end   -- the room of a taller pad, above the control row
+      -- the room of a taller pad, above the control row
+      for _ = 1, (height or 0) - min_lines do lines[#lines + 1] = {} end
     end
     lines[#lines + 1] = control
-    -- min_cols: TextWindowX widens a pad made too narrow; min_lines: the height stays as dragged, never shorter than the buttons
-    tw.Show(WIN, {title = snap_title(), lines = lines, scroll = "top", scrollable = false, fit = true, refit = true,
-                  fit_height = true, min_cols = need, min_lines = (not autofit) and min_lines or nil,
-                  -- 1.53: the title bar's * is a menu (TextWindowX 1.25; an older one runs kpad help)
+    -- min_cols: TextWindowX widens a pad made too narrow; min_lines: the height stays as dragged,
+    -- never shorter than the buttons
+    tw.Show(WIN, {title = snap_title(), lines = lines, scroll = "top", scrollable = false,
+        fit = true, refit = true,
+                  fit_height = true, min_cols = need, min_lines = (not autofit) and min_lines
+                      or nil,
+                  -- 1.53: the title bar's * is a menu (TextWindowX 1.25; an older one runs kpad
+                  -- help)
                   help = "kpad help", help_label = "*", help_menu = {
-                    {label = "Settings", command = "kpad set"}, {label = "Themes", command = "kpad theme"}, {label = "-"},
-                    {label = "Auto-fit", command = "kpad set autofit " .. (autofit and "off" or "on"), checked = autofit},
+                    {label = "Settings", command = "kpad set"}, {label = "Themes",
+                        command = "kpad theme"}, {label = "-"},
+                    {label = "Auto-fit", command = "kpad set autofit " .. (autofit and "off"
+                        or "on"), checked = autofit},
                     {label = "-"}, {label = "Help", command = "kpad help"}}})
   end
   local used_c, used_r = cols() or FIRST_COLS, rows()
   put(used_c, used_r)
-  -- a window built just now (or one TextWindowX made wider or taller) gets laid out once more at its real size
+  -- a window built just now (or one TextWindowX made wider or taller) gets laid out once more at
+  -- its real size
   local now_c, now_r = cols(), rows()
   if (now_c and now_c ~= used_c) or (now_r and now_r ~= used_r) then put(now_c or used_c, now_r) end
   return true
@@ -607,7 +699,8 @@ local function refresh()
   show_info()   -- an open settings / themes window shows the change too
 end
 
--- TextWindowX's install time when we last looked (GetPluginInfo 22): tells its own reload apart from any other plugin's
+-- TextWindowX's install time when we last looked (GetPluginInfo 22): tells its own reload apart
+-- from any other plugin's
 local tw_seen = nil
 
 local function tw_install_time()
@@ -616,7 +709,8 @@ end
 
 function OnPluginInstall()
   tw_seen = tw_install_time()
-  if GetVariable("kp_bright_v1") ~= "1" then   -- [+] [-] [~] now have fixed bright colours: drop old saved ones once
+  -- [+] [-] [~] now have fixed bright colours: drop old saved ones once
+  if GetVariable("kp_bright_v1") ~= "1" then
     DeleteVariable("kp_c_plus")
     DeleteVariable("kp_c_minus")
     SetVariable("kp_bright_v1", "1")
@@ -626,7 +720,8 @@ function OnPluginInstall()
   if is_on() then show() end
 end
 
--- Runs when ANY plugin loads or reloads. Only a TextWindowX (re)load closed our window: a pad closed with its [x]
+-- Runs when ANY plugin loads or reloads. Only a TextWindowX (re)load closed our window: a pad
+-- closed with its [x]
 -- (still 'on') must stay closed when another plugin loads or reloads.
 function OnPluginListChanged()
   local now = tw_install_time()
@@ -640,12 +735,17 @@ end
 
 
 -- ---------------------------------------------------------------- themes
--- 1.54 (user 17 Dec): mono = the user's own look (was 'custom', now gone); every tabs theme has a tinted tab background,
+-- 1.54 (user 17 Dec): mono = the user's own look (was 'custom', now gone); every tabs theme has a
+-- tinted tab background,
 -- trimmed outer borders and the rule + current tab edges in its accent colour, like mono.
--- Colours are #RRGGBB here; a theme sets the colours, the shape, padding and gap, and the tab look of the snapshot row:
---   snapstyle (buttons|tabs), tabchar, tableft, tabright, tabactiveleft, tabactiveright, tabactivechar, tabgap, and the
---   colours snap (tab labels), tabback, tabline, tabedge, tabactiveedge, tabactiveline. Whatever a theme leaves out goes back to its default.
--- (button = background, text = shortcut label, nav = direction label; [+] [-] [~] [<>] keep their own bright colours)
+-- Colours are #RRGGBB here; a theme sets the colours, the shape, padding and gap, and the tab look
+-- of the snapshot row:
+--   snapstyle (buttons|tabs), tabchar, tableft, tabright, tabactiveleft, tabactiveright,
+-- tabactivechar, tabgap, and the
+--   colours snap (tab labels), tabback, tabline, tabedge, tabactiveedge, tabactiveline. Whatever a
+-- theme leaves out goes back to its default.
+-- (button = background, text = shortcut label, nav = direction label; [+] [-] [~] [<>] keep their
+-- own bright colours)
 -- (earlier: plus/minus = the [+] and [-]
 --  label, delete = shortcut background while removing)
 local THEMES = {
@@ -653,22 +753,26 @@ local THEMES = {
    button = "#113355", text = "#FFFFFF", nav = "#55FFFF", delete = "#660000",
    shape = "plain", padding = 1, gap = 1,
    snapstyle = "buttons"},
-  {name = "ember", info = "glowing coals: warm browns and oranges; tabs with < > on the current one",
+  {name = "ember",
+      info = "glowing coals: warm browns and oranges; tabs with < > on the current one",
    button = "#3B1A0F", text = "#FFD9A0", nav = "#FF8C42", delete = "#7A1F1F",
    shape = "angle", padding = 1, gap = 1,
    snapstyle = "tabs", tabcorner = "'", tabchar = "_", tabactiveleft = "<", tabactiveright = ">",
    snap = "#B5651D", tabback = "#301A12", tabtrim = true,
    tabline = "#FF8C42", tabedge = "#7A3B1F", tabactiveedge = "#FF8C42", tabactiveline = "#FF8C42"},
-  {name = "ocean", info = "deep sea blues with aqua highlights; every tab in ( ), the current one brighter",
+  {name = "ocean",
+      info = "deep sea blues with aqua highlights; every tab in ( ), the current one brighter",
    button = "#0B3954", text = "#BFE9FF", nav = "#5AD1E6", delete = "#5C1A2B",
    shape = "round", padding = 1, gap = 1,
    snapstyle = "tabs", tabcorner = "'", tabchar = "-", tableft = "(", tabright = ")",
    snap = "#3E7C9A", tabback = "#10283A", tabtrim = true,
    tabline = "#5AD1E6", tabedge = "#2A6F8F", tabactiveedge = "#5AD1E6", tabactiveline = "#5AD1E6"},
-  {name = "forest", info = "mossy greens, parchment text; [ ] tabs, a dotted rule under the current one",
+  {name = "forest",
+      info = "mossy greens, parchment text; [ ] tabs, a dotted rule under the current one",
    button = "#1B3A2A", text = "#D4F4D0", nav = "#8FD694", delete = "#5A2323",
    shape = "brackets", padding = 1, gap = 1,
-   snapstyle = "tabs", tabcorner = ":", tabchar = "-", tableft = "[", tabright = "]", tabactivechar = ".",
+   snapstyle = "tabs", tabcorner = ":", tabchar = "-", tableft = "[", tabright = "]",
+       tabactivechar = ".",
    snap = "#5E8F66", tabback = "#16281D", tabtrim = true,
    tabline = "#8FD694", tabedge = "#3F6B4A", tabactiveedge = "#8FD694", tabactiveline = "#8FD694"},
   {name = "neon", info = "night-club purple with electric colours; | | tabs, = rule",
@@ -683,27 +787,33 @@ local THEMES = {
    snapstyle = "tabs", tabcorner = "*", tabchar = "_", tableft = "{", tabright = "}", tabgap = 2,
    snap = "#9C7FD1", tabback = "#261A40", tabtrim = true,
    tabline = "#FFD700", tabedge = "#6B4FA3", tabactiveedge = "#FFD700", tabactiveline = "#FFD700"},
-  {name = "mono", info = "plain greys, no colour; white tab lines, | | around the current tab, ' corners",
+  {name = "mono",
+      info = "plain greys, no colour; white tab lines, | | around the current tab, ' corners",
    button = "#2B2B2B", text = "#DDDDDD", nav = "#FFFFFF", delete = "#505050",
    shape = "plain", padding = 1, gap = 1,
-   snapstyle = "tabs", tabchar = "-", tabactiveleft = "|", tabactiveright = "|", tabcorner = "'", tabtrim = true,
-   snap = "#9FB0B0", tabback = "#303030", tabline = "#FFFFFF", tabactiveedge = "#FFFFFF", tabactiveline = "#FFFFFF"},
+   snapstyle = "tabs", tabchar = "-", tabactiveleft = "|", tabactiveright = "|", tabcorner = "'",
+       tabtrim = true,
+   snap = "#9FB0B0", tabback = "#303030", tabline = "#FFFFFF", tabactiveedge = "#FFFFFF",
+       tabactiveline = "#FFFFFF"},
   {name = "sakura", info = "cherry-blossom pinks; ( ) tabs, a ~ rule",
    button = "#4A1F35", text = "#FFD6E7", nav = "#FF9ECB", delete = "#6B1030",
    shape = "round", padding = 1, gap = 1,
    snapstyle = "tabs", tabcorner = "'", tabchar = "~", tableft = "(", tabright = ")",
    snap = "#B5688F", tabback = "#3A1A2A", tabtrim = true,
    tabline = "#FF9ECB", tabedge = "#8F4A6E", tabactiveedge = "#FF9ECB", tabactiveline = "#FF9ECB"},
-  {name = "terminal", info = "green on black, tight like an old console; tabs touching, > < on the current one",
+  {name = "terminal",
+      info = "green on black, tight like an old console; tabs touching, > < on the current one",
    button = "#000000", text = "#33FF33", nav = "#33FF33", delete = "#330000",
    shape = "brackets", padding = 0, gap = 1,
-   snapstyle = "tabs", tabcorner = "+", tabchar = "-", tableft = "[", tabright = "]", tabactiveleft = ">", tabactiveright = "<", tabgap = 0,
+   snapstyle = "tabs", tabcorner = "+", tabchar = "-", tableft = "[", tabright = "]",
+       tabactiveleft = ">", tabactiveright = "<", tabgap = 0,
    snap = "#1F9E1F", tabback = "#0A1F0A", tabtrim = true,
    tabline = "#33FF33", tabedge = "#1F9E1F", tabactiveedge = "#33FF33", tabactiveline = "#33FF33"},
   {name = "sunset", info = "dusky red-violet with a gold glow; the current tab in / \\",
    button = "#4B1D52", text = "#FFE0B5", nav = "#FFB347", delete = "#7A1B3A",
    shape = "angle", padding = 2, gap = 1,
-   snapstyle = "tabs", tabcorner = "'", tabchar = "_", tabactiveleft = "/", tabactiveright = "\\", tabgap = 1,
+   snapstyle = "tabs", tabcorner = "'", tabchar = "_", tabactiveleft = "/", tabactiveright = "\\",
+       tabgap = 1,
    snap = "#A8508F", tabback = "#331838", tabtrim = true,
    tabline = "#FFB347", tabedge = "#FFB347", tabactiveedge = "#FFB347", tabactiveline = "#FFB347"},
 }
@@ -730,7 +840,8 @@ local function list_themes(tell, note)
       local c = t[colour]
       if not c then
         local n = COLOUR_DEFAULTS[colour]
-        c = string.format("#%02X%02X%02X", n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256)
+        c = string.format("#%02X%02X%02X", n % 256, math.floor(n / 256) % 256,
+            math.floor(n / 65536) % 256)
       end
       tell(c, t.button, deco[1] .. sp .. label .. sp .. deco[2])
       tell("silver", "", " ")
@@ -739,7 +850,10 @@ local function list_themes(tell, note)
     tell(current == t.name and "lime" or "silver", "", t.name, "kpad theme " .. t.name)
     tell("silver", "", string.rep(" ", 9 - #t.name))
     tell(t.snap or "silver", "", t.snapstyle == "tabs" and "tabs " or "btn  ")
-    sample("N", "nav") sample("home", "text") sample(get_label("add"), "plus") sample(get_label("del"), "minus") sample(get_label("edit"), "edit") sample(get_label("swap"), "swap") sample(get_label("compass"), "cbtn") sample(snap_label(1), "snap")
+    sample("N", "nav") sample("home", "text") sample(get_label("add"),
+        "plus") sample(get_label("del"), "minus") sample(get_label("edit"),
+        "edit") sample(get_label("swap"), "swap") sample(get_label("compass"),
+        "cbtn") sample(snap_label(1), "snap")
     note("gray", "", "  " .. t.info)
   end
 end
@@ -751,14 +865,19 @@ local function apply_theme(name)
     return
   end
   for _, key in ipairs(COLOUR_KEYS) do
-    if t[key] then SetVariable("kp_c_" .. key, tostring(rgb(t[key]))) else DeleteVariable("kp_c_" .. key) end
+    if t[key] then SetVariable("kp_c_" .. key, tostring(rgb(t[key]))) else DeleteVariable("kp_c_"
+        .. key) end
   end
   SetVariable("kp_shape", t.shape)
   SetVariable("kp_n_padding", tostring(t.padding))
   SetVariable("kp_n_gap", tostring(t.gap))
-  -- the tab look: each setting is set from the theme or, when the theme leaves it out, cleared back to its default
-  local TAB_VARS = {snapstyle = "kp_snapstyle", tabchar = "kp_tabchar", tableft = "kp_tabl", tabright = "kp_tabr",
-                    tabactiveleft = "kp_tabal", tabactiveright = "kp_tabar", tabactivechar = "kp_tabachar", tabgap = "kp_n_tabgap", tabcorner = "kp_tabcorner"}
+  -- the tab look: each setting is set from the theme or, when the theme leaves it out, cleared back
+  -- to its default
+  local TAB_VARS = {snapstyle = "kp_snapstyle", tabchar = "kp_tabchar", tableft = "kp_tabl",
+      tabright = "kp_tabr",
+                    tabactiveleft = "kp_tabal", tabactiveright = "kp_tabar",
+                        tabactivechar = "kp_tabachar", tabgap = "kp_n_tabgap",
+                        tabcorner = "kp_tabcorner"}
   if t.tabtrim then SetVariable("kp_f_tabtrim", "1") else DeleteVariable("kp_f_tabtrim") end
   for key, var in pairs(TAB_VARS) do
     if t[key] ~= nil then SetVariable(var, tostring(t[key])) else DeleteVariable(var) end
@@ -772,7 +891,8 @@ end
 -- ---------------------------------------------------------------- settings
 
 local function hex(n)
-  return string.format("#%02X%02X%02X", n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256)
+  return string.format("#%02X%02X%02X", n % 256, math.floor(n / 256) % 256,
+      math.floor(n / 65536) % 256)
 end
 
 local function show_settings(tell, note)
@@ -787,32 +907,55 @@ local function show_settings(tell, note)
       note(hex(c), "", hex(c))
     end
   end
-  note("silver", "", "  shape     " .. get_shape() .. "   (" .. table.concat(SHAPE_NAMES, ", ") .. ")")
+  note("silver", "", "  shape     " .. get_shape() .. "   (" .. table.concat(SHAPE_NAMES, ", ")
+      .. ")")
   for _, key in ipairs({"padding", "gap", "spread"}) do
-    note("silver", "", string.format("  %-9s %d   (%d-%d)", key, get_number(key), NUMBER_KEYS[key][2], NUMBER_KEYS[key][3]))
+    note("silver", "", string.format("  %-9s %d   (%d-%d)", key, get_number(key),
+        NUMBER_KEYS[key][2], NUMBER_KEYS[key][3]))
   end
-  note("silver", "", "  snapstyle " .. (GetVariable("kp_snapstyle") == "tabs" and "tabs" or "buttons") .. "   (buttons, tabs)")
-  note("silver", "", "  tabchar   " .. ((GetVariable("kp_tabchar") or "") ~= "" and GetVariable("kp_tabchar") or "_ (default)") .. "   (tabs style: the rule character)")
-  note("silver", "", "  tableft   " .. ((GetVariable("kp_tabl") or "") ~= "" and GetVariable("kp_tabl") or "(none)") .. "    tabright " .. ((GetVariable("kp_tabr") or "") ~= "" and GetVariable("kp_tabr") or "(none)") .. "   (tabs style: characters around each label)")
-  note("silver", "", "  tabgap    " .. (GetVariable("kp_n_tabgap") or "(as gap)") .. "    tabactivechar " .. ((GetVariable("kp_tabachar") or "") ~= "" and GetVariable("kp_tabachar") or "(open)") .. "   (tabs style: space between tabs; the rule under the current tab)")
-  local function shown_char(v, fallback) return v == nil and ("(as " .. fallback .. ")") or (v == "" and "(nothing)" or v) end
-  note("silver", "", "  tabactiveleft " .. shown_char(GetVariable("kp_tabal"), "tableft") .. "    tabactiveright " .. shown_char(GetVariable("kp_tabar"), "tabright") .. "   (the current tab's own characters)")
-  note("silver", "", "  tabcorner " .. ((GetVariable("kp_tabcorner") or "") ~= "" and GetVariable("kp_tabcorner") or "(none)") .. "   (tabs style: the rule's ends beside the current tab's gap)")
-  note("silver", "", "  tabextend " .. (GetVariable("kp_f_tabextend") ~= "0" and "on" or "off") .. "   (tabs style: carry the rule on to the pad's right edge)")
-  note("silver", "", "  tabtrim   " .. (GetVariable("kp_f_tabtrim") == "1" and "on" or "off") .. "   (tabs style: no border on the outer side of the first and last tab)")
+  note("silver", "", "  snapstyle " .. (GetVariable("kp_snapstyle") == "tabs" and "tabs"
+      or "buttons") .. "   (buttons, tabs)")
+  note("silver", "", "  tabchar   " .. ((GetVariable("kp_tabchar") or "") ~= ""
+      and GetVariable("kp_tabchar") or "_ (default)") .. "   (tabs style: the rule character)")
+  note("silver", "", "  tableft   " .. ((GetVariable("kp_tabl") or "") ~= ""
+      and GetVariable("kp_tabl") or "(none)") .. "    tabright " .. ((GetVariable("kp_tabr")
+      or "") ~= "" and GetVariable("kp_tabr") or "(none)")
+      .. "   (tabs style: characters around each label)")
+  note("silver", "", "  tabgap    " .. (GetVariable("kp_n_tabgap") or "(as gap)")
+      .. "    tabactivechar " .. ((GetVariable("kp_tabachar") or "") ~= ""
+      and GetVariable("kp_tabachar") or "(open)")
+      .. "   (tabs style: space between tabs; the rule under the current tab)")
+  local function shown_char(v, fallback) return v == nil and ("(as " .. fallback .. ")") or (v == ""
+      and "(nothing)" or v) end
+  note("silver", "", "  tabactiveleft " .. shown_char(GetVariable("kp_tabal"), "tableft")
+      .. "    tabactiveright " .. shown_char(GetVariable("kp_tabar"), "tabright")
+      .. "   (the current tab's own characters)")
+  note("silver", "", "  tabcorner " .. ((GetVariable("kp_tabcorner") or "") ~= ""
+      and GetVariable("kp_tabcorner") or "(none)")
+      .. "   (tabs style: the rule's ends beside the current tab's gap)")
+  note("silver", "", "  tabextend " .. (GetVariable("kp_f_tabextend") ~= "0" and "on" or "off")
+      .. "   (tabs style: carry the rule on to the pad's right edge)")
+  note("silver", "", "  tabtrim   " .. (GetVariable("kp_f_tabtrim") == "1" and "on" or "off")
+      .. "   (tabs style: no border on the outer side of the first and last tab)")
   note("silver", "", "  rowgap    " .. (get_flag("rowgap") and "on" or "off"))
   note("silver", "", "  compass   " .. (get_flag("compass") and "on" or "off"))
   note("silver", "", "  compassgap " .. (get_flag("compassgap") and "on" or "off"))
-  note("silver", "", "  bold      " .. (get_flag("bold") and "on" or "off") .. "   (the directions and the control row)")
-  note("silver", "", "  autofit   " .. (GetVariable("kp_f_autofit") == "1" and "on" or "off") .. "   (the height follows the buttons)")
+  note("silver", "", "  bold      " .. (get_flag("bold") and "on" or "off")
+      .. "   (the directions and the control row)")
+  note("silver", "", "  autofit   " .. (GetVariable("kp_f_autofit") == "1" and "on" or "off")
+      .. "   (the height follows the buttons)")
   local labels = {}
   for _, k in ipairs(LABEL_KEYS) do labels[#labels + 1] = k .. " " .. get_label(k) end
-  note("silver", "", "  label     " .. table.concat(labels, ", ") .. "   (kpad set label add|del|edit|swap|compass|snap <text>)")
+  note("silver", "", "  label     " .. table.concat(labels, ", ")
+      .. "   (kpad set label add|del|edit|swap|compass|snap <text>)")
 end
 
--- 1.53 (user 17 Dec: "it gets easily erased by scrolling text from the main screen"): settings and themes fill their own
--- window (kpadinfo) instead of the main output. tell(colour, back, text[, command]) adds a run, note(...) ends the line.
-local INFO_WIN, info_shown = "kpadinfo", nil   -- info_shown: "settings" or "themes", what the window holds
+-- 1.53 (user 17 Dec: "it gets easily erased by scrolling text from the main screen"): settings and
+-- themes fill their own
+-- window (kpadinfo) instead of the main output. tell(colour, back, text[, command]) adds a run,
+-- note(...) ends the line.
+-- info_shown: "settings" or "themes", what the window holds
+local INFO_WIN, info_shown = "kpadinfo", nil
 local INFO = {
   settings = {"KeyPadX settings", show_settings},
   themes = {"KeyPadX themes", list_themes},
@@ -826,12 +969,14 @@ show_info = function(which)
   if not textwindow_or_warn() then return end
   local lines, cur = {}, {}
   local function tell(fg, bg, text, command)
-    cur[#cur + 1] = {text = text, textcolour = ColourNameToRGB(fg), backcolour = (bg ~= "" and ColourNameToRGB(bg) or nil), command = command}
+    cur[#cur + 1] = {text = text, textcolour = ColourNameToRGB(fg), backcolour = (bg ~= ""
+        and ColourNameToRGB(bg) or nil), command = command}
   end
   local function note(fg, bg, text) tell(fg, bg, text) lines[#lines + 1] = cur cur = {} end
   INFO[which][2](tell, note)
   info_shown = which
-  tw.Show(INFO_WIN, {title = INFO[which][1], lines = lines, scroll = "top", fit = true, refit = true})
+  tw.Show(INFO_WIN, {title = INFO[which][1], lines = lines, scroll = "top", fit = true,
+      refit = true})
 end
 
 local function set_setting(text)
@@ -841,8 +986,10 @@ local function set_setting(text)
   if key == "default" then
     for _, k in ipairs(COLOUR_KEYS) do DeleteVariable("kp_c_" .. k) end
     for k in pairs(NUMBER_KEYS) do DeleteVariable("kp_n_" .. k) end
-    for _, k in ipairs({ "shape", "f_rowgap", "f_compass", "f_compassgap", "f_bold", "theme", "snapstyle", "tabchar", "tabl", "tabr",
-                         "tabal", "tabar", "tabachar", "n_tabgap", "f_tabtrim", "f_tabextend", "tabcorner" }) do
+    for _, k in ipairs({ "shape", "f_rowgap", "f_compass", "f_compassgap", "f_bold", "theme",
+        "snapstyle", "tabchar", "tabl", "tabr",
+                         "tabal", "tabar", "tabachar", "n_tabgap", "f_tabtrim", "f_tabextend",
+                             "tabcorner" }) do
       DeleteVariable("kp_" .. k)
     end
     for _, k in ipairs(LABEL_KEYS) do DeleteVariable("kp_l_" .. k) end
@@ -852,10 +999,12 @@ local function set_setting(text)
     return
   end
   if COLOUR_DEFAULTS[key] then
-    if value == "" then print_warning("kpad", "usage: kpad set " .. key .. " <colour name or #RRGGBB>") return end
+    if value == "" then print_warning("kpad", "usage: kpad set " .. key
+        .. " <colour name or #RRGGBB>") return end
     if value:lower() == "default" then
       DeleteVariable("kp_c_" .. key)
-      print_action("kpad", key .. " colour back to " .. (COLOUR_FALLBACK[key] and ("the " .. COLOUR_FALLBACK[key] .. " colour") or hex(COLOUR_DEFAULTS[key])))
+      print_action("kpad", key .. " colour back to " .. (COLOUR_FALLBACK[key] and ("the "
+          .. COLOUR_FALLBACK[key] .. " colour") or hex(COLOUR_DEFAULTS[key])))
       SetVariable("kp_theme", "")
       SaveState()
       refresh()
@@ -863,27 +1012,32 @@ local function set_setting(text)
     end
     local c = ColourNameToRGB(value)
     if c == -1 and value:match("^%x%x%x%x%x%x$") then c = ColourNameToRGB("#" .. value) end
-    if c == -1 then print_warning("kpad", "'" .. value .. "' isn't a colour. Use a name (red, orange, silver...) or #RRGGBB.") return end
+    if c == -1 then print_warning("kpad", "'" .. value
+        .. "' isn't a colour. Use a name (red, orange, silver...) or #RRGGBB.") return end
     SetVariable("kp_c_" .. key, tostring(c))
     print_setting("kpad", key .. " colour", hex(c), true)
   elseif key == "font" or key == "fontsize" then
     -- plain forwarding to TextWindowX: twin set kpad font|size <value>
     if value == "" then
-      print_warning("kpad", key == "fontsize" and "usage: kpad set fontsize <6-40>" or "usage: kpad set font <font name>   (e.g. Consolas)")
+      print_warning("kpad", key == "fontsize" and "usage: kpad set fontsize <6-40>"
+          or "usage: kpad set font <font name>   (e.g. Consolas)")
       return
     end
     if key == "fontsize" then
       local n = tonumber(value)
-      if not n or n < 6 or n > 40 then print_warning("kpad", "usage: kpad set fontsize <6-40>") return end
+      if not n or n < 6 or n > 40 then print_warning("kpad",
+          "usage: kpad set fontsize <6-40>") return end
     end
-    if twin("set " .. WIN .. " " .. (key == "fontsize" and "size" or "font") .. " " .. value) then refresh() end
+    if twin("set " .. WIN .. " " .. (key == "fontsize" and "size" or "font") .. " "
+        .. value) then refresh() end
     return
   elseif key == "label" or key == "labels" then
     local which, text = value:match("^(%S+)%s*(.-)$")
     which = (which or ""):lower()
     if which == "delete" or which == "remove" then which = "del" end
     if not LABEL_DEFAULTS[which] then
-      print_warning("kpad", "usage: kpad set label add|del|edit|swap|compass|snap <text, 1-3 characters>   (or 'default' for the standard symbol)")
+      print_warning("kpad",
+          "usage: kpad set label add|del|edit|swap|compass|snap <text, 1-3 characters>   (or 'default' for the standard symbol)")
       return
     end
     if text:lower() == "default" or text == "" then
@@ -894,14 +1048,16 @@ local function set_setting(text)
       return
     else
       for _, k in ipairs(LABEL_KEYS) do
-        if k ~= which and get_label(k) == text then print_warning("kpad", "'" .. text .. "' is already the " .. k .. " label.") return end
+        if k ~= which and get_label(k) == text then print_warning("kpad", "'" .. text
+            .. "' is already the " .. k .. " label.") return end
       end
       SetVariable("kp_l_" .. which, text)
       print_setting("kpad", which .. " label", text, true)
     end
   elseif key == "shape" then
     value = value:lower()
-    if not SHAPES[value] then print_warning("kpad", "usage: kpad set shape " .. table.concat(SHAPE_NAMES, "|")) return end
+    if not SHAPES[value] then print_warning("kpad", "usage: kpad set shape "
+        .. table.concat(SHAPE_NAMES, "|")) return end
     SetVariable("kp_shape", value)
     print_setting("kpad", "shape", value, true)
   elseif NUMBER_KEYS[key] then
@@ -914,20 +1070,26 @@ local function set_setting(text)
     print_setting("kpad", key, n, true)
   elseif key == "snapstyle" then
     value = value:lower()
-    if value ~= "buttons" and value ~= "tabs" then print_warning("kpad", "usage: kpad set snapstyle buttons|tabs") return end
+    if value ~= "buttons" and value ~= "tabs" then print_warning("kpad",
+        "usage: kpad set snapstyle buttons|tabs") return end
     SetVariable("kp_snapstyle", value)
     print_setting("kpad", "snapshot style", value, true)
-  elseif key == "tableft" or key == "tabright" or key == "tabactiveleft" or key == "tabactiveright" then
-    local var = ({tableft = "kp_tabl", tabright = "kp_tabr", tabactiveleft = "kp_tabal", tabactiveright = "kp_tabar"})[key]
+  elseif key == "tableft" or key == "tabright" or key == "tabactiveleft"
+      or key == "tabactiveright" then
+    local var = ({tableft = "kp_tabl", tabright = "kp_tabr", tabactiveleft = "kp_tabal",
+        tabactiveright = "kp_tabar"})[key]
     local active = key:find("^tabactive") ~= nil
     if value:lower() == "default" or value == "" or (value:lower() == "none" and not active) then
       DeleteVariable(var)
-      print_action("kpad", key .. (active and " cleared: the current tab uses the general tab" .. key:sub(10) .. " again" or " cleared"))
-    elseif value:lower() == "none" then   -- active only: stored as empty, so the current tab shows no character even if the others do
+      print_action("kpad", key .. (active and " cleared: the current tab uses the general tab"
+          .. key:sub(10) .. " again" or " cleared"))
+    -- active only: stored as empty, so the current tab shows no character even if the others do
+    elseif value:lower() == "none" then
       SetVariable(var, "")
       print_action("kpad", key .. " set to nothing")
     elseif #value > 2 or not value:match("^[\33-\126]+$") then
-      print_warning("kpad", "usage: kpad set " .. key .. " <1-2 ASCII characters, e.g. | or [>   ('none' to clear)")
+      print_warning("kpad", "usage: kpad set " .. key
+          .. " <1-2 ASCII characters, e.g. | or [>   ('none' to clear)")
       return
     else
       SetVariable(var, value)
@@ -938,7 +1100,8 @@ local function set_setting(text)
       DeleteVariable("kp_tabcorner")
       print_action("kpad", "no corner characters on the rule")
     elseif #value ~= 1 or value:byte() < 33 or value:byte() > 126 then
-      print_warning("kpad", "usage: kpad set tabcorner <one ASCII character, e.g. '>   ('none' = off)")
+      print_warning("kpad",
+          "usage: kpad set tabcorner <one ASCII character, e.g. '>   ('none' = off)")
       return
     else
       SetVariable("kp_tabcorner", value)
@@ -950,7 +1113,8 @@ local function set_setting(text)
       print_action("kpad", "tabgap back to the button gap")
     else
       local n = tonumber(value)
-      if not n or n < 0 or n > 4 or n ~= math.floor(n) then print_warning("kpad", "usage: kpad set tabgap <0-4>   ('default' = same as gap)") return end
+      if not n or n < 0 or n > 4 or n ~= math.floor(n) then print_warning("kpad",
+          "usage: kpad set tabgap <0-4>   ('default' = same as gap)") return end
       SetVariable("kp_n_tabgap", tostring(n))
       print_setting("kpad", "tabgap", n, true)
     end
@@ -970,15 +1134,18 @@ local function set_setting(text)
       DeleteVariable("kp_tabchar")
       print_action("kpad", "tab rule back to the default _")
     elseif #value ~= 1 or value:byte() > 127 then
-      print_warning("kpad", "usage: kpad set tabchar <one ASCII character>   (default _; try - or =)")
+      print_warning("kpad",
+          "usage: kpad set tabchar <one ASCII character>   (default _; try - or =)")
       return
     else
       SetVariable("kp_tabchar", value)
       print_setting("kpad", "tab rule character", value, true)
     end
-  elseif key == "rowgap" or key == "compass" or key == "compassgap" or key == "bold" or key == "tabtrim" or key == "tabextend" or key == "autofit" then
+  elseif key == "rowgap" or key == "compass" or key == "compassgap" or key == "bold"
+      or key == "tabtrim" or key == "tabextend" or key == "autofit" then
     value = value:lower()
-    if value ~= "on" and value ~= "off" then print_warning("kpad", "usage: kpad set " .. key .. " on|off") return end
+    if value ~= "on" and value ~= "off" then print_warning("kpad", "usage: kpad set " .. key
+        .. " on|off") return end
     SetVariable("kp_f_" .. key, value == "on" and "1" or "0")
     print_setting("kpad", key, value, true)
   else
@@ -1003,14 +1170,16 @@ local function add_button(text)
   if not label or label == "" then label, cmd = text, text end
   local reserved = false
   for _, k in ipairs(LABEL_KEYS) do if label == get_label(k) then reserved = true end end
-  if reserved or text:find(FIELD, 1, true) or text:find(REC, 1, true) or cmd:sub(1, 1) == "#" then   -- a leading # means switched off
+  -- a leading # means switched off
+  if reserved or text:find(FIELD, 1, true) or text:find(REC, 1, true) or cmd:sub(1, 1) == "#" then
     print_warning("kpad", "That label or command can't be used.")
     return
   end
   local list = get_buttons()
   for _, b in ipairs(list) do
     if b[1]:lower() == label:lower() then
-      print_warning("kpad", "The pad already has a button '" .. b[1] .. "'. Delete it first with: kpad del " .. b[1])
+      print_warning("kpad", "The pad already has a button '" .. b[1]
+          .. "'. Delete it first with: kpad del " .. b[1])
       return
     end
   end
@@ -1034,7 +1203,8 @@ local function del_button(label)
   end
   local names = {}
   for _, b in ipairs(list) do names[#names + 1] = b[1] end
-  print_warning("kpad", "No shortcut button '" .. label .. "'. You have: " .. table.concat(names, ", "))
+  print_warning("kpad", "No shortcut button '" .. label .. "'. You have: " .. table.concat(names,
+      ", "))
 end
 
 local function edit_button(label, newcmd)
@@ -1046,13 +1216,15 @@ local function edit_button(label, newcmd)
   if not entry then
     local names = {}
     for _, b in ipairs(list) do names[#names + 1] = b[1] end
-    print_warning("kpad", "No shortcut button '" .. label .. "'. You have: " .. table.concat(names, ", "))
+    print_warning("kpad", "No shortcut button '" .. label .. "'. You have: " .. table.concat(names,
+        ", "))
     mode = nil
     refresh()
     return
   end
   if newcmd == "" and utils and utils.inputbox then
-    newcmd = utils.inputbox("New command for the '" .. entry[1] .. "' button.\nSeparate several commands with ;",
+    newcmd = utils.inputbox("New command for the '" .. entry[1]
+        .. "' button.\nSeparate several commands with ;",
       "Edit pad button", entry[2]) or ""
   end
   newcmd = newcmd:gsub("^%s+", ""):gsub("%s+$", "")
@@ -1069,7 +1241,8 @@ local function edit_button(label, newcmd)
   refresh()
 end
 
--- kpad swap <a> = <b> exchanges two buttons; kpad swap <a> (what a click in swap mode sends) picks the first,
+-- kpad swap <a> = <b> exchanges two buttons; kpad swap <a> (what a click in swap mode sends) picks
+-- the first,
 -- then the next one clicked is exchanged with it
 local function swap_button(rest)
   local list = get_buttons()
@@ -1081,10 +1254,12 @@ local function swap_button(rest)
   local a, b = rest:match("^(.-)%s*=%s*(.+)$")
   if not a then a = rest end
   if a == "" then
-    print_status("kpad", "Use: kpad swap <label> = <label>   (or click the swap button [" .. get_label("swap") .. "], then two buttons)")
+    print_status("kpad", "Use: kpad swap <label> = <label>   (or click the swap button ["
+        .. get_label("swap") .. "], then two buttons)")
     return
   end
-  if not b and swap_from and swap_from:lower() == a:lower() then   -- the picked one clicked again: unpick
+  -- the picked one clicked again: unpick
+  if not b and swap_from and swap_from:lower() == a:lower() then
     swap_from = nil
     refresh()
     return
@@ -1099,14 +1274,17 @@ local function swap_button(rest)
   local second = b or a
   local i, j = find(first), find(second)
   if not i or not j then
-    ColourNote("red", "", "No shortcut button '" .. (not i and first or second) .. "'. You have: " ..
-      table.concat((function() local n = {} for _, x in ipairs(list) do n[#n + 1] = x[1] end return n end)(), ", "))
+    ColourNote("red", "", "No shortcut button '" .. (not i and first or second)
+        .. "'. You have: " ..
+      table.concat((function() local n = {} for _,
+          x in ipairs(list) do n[#n + 1] = x[1] end return n end)(), ", "))
     return
   end
   list[i], list[j] = list[j], list[i]
   save_buttons(list)
   mode, swap_from = nil, nil
-  print_action("kpad", "Pad buttons '" .. list[j][1] .. "' and '" .. list[i][1] .. "' swapped places.")
+  print_action("kpad", "Pad buttons '" .. list[j][1] .. "' and '" .. list[i][1]
+      .. "' swapped places.")
   refresh()
 end
 
@@ -1131,7 +1309,8 @@ local function snap_list()
       local name = GetVariable("kp_snapname_" .. n)
       if not name or name == "" then name = "snapshot " .. n end
       Tell("  " .. n .. "  ")
-      Hyperlink("kpad snap load " .. n, name, "Load snapshot " .. n .. " (replaces the current buttons)", "lime", "", false)
+      Hyperlink("kpad snap load " .. n, name, "Load snapshot " .. n
+          .. " (replaces the current buttons)", "lime", "", false)
       ColourNote("silver", "", "  (" .. snap_count(raw) .. " buttons)")
     end
   end
@@ -1154,8 +1333,10 @@ function snap_cmd(rest)
   if snap_slot(word) then word, arg = "load", word end   -- kpad snap 2
   local n_text, extra = arg:match("^(%S*)%s*(.-)$")
   local n = snap_slot(n_text)
-  if word ~= "save" and word ~= "load" and word ~= "name" and word ~= "del" and word ~= "delete" then
-    print_warning("kpad", "Use: kpad snap | save <1-4> [name] | load <1-4> | name <1-4> <name> | del <1-4>")
+  if word ~= "save" and word ~= "load" and word ~= "name" and word ~= "del"
+      and word ~= "delete" then
+    print_warning("kpad",
+        "Use: kpad snap | save <1-4> [name] | load <1-4> | name <1-4> <name> | del <1-4>")
     return
   end
   if not n then
@@ -1168,7 +1349,8 @@ function snap_cmd(rest)
     for _, b in ipairs(get_buttons()) do recs[#recs + 1] = b[1] .. FIELD .. b[2] end
     SetVariable("kp_snap_" .. n, table.concat(recs, REC))
     if extra ~= "" then SetVariable("kp_snapname_" .. n, extra)
-    elseif raw == nil then DeleteVariable("kp_snapname_" .. n) end   -- keep the old name when re-saving
+    -- keep the old name when re-saving
+    elseif raw == nil then DeleteVariable("kp_snapname_" .. n) end
     SetVariable("kp_snap_cur", tostring(n))
     SaveState()
     refresh()
@@ -1199,23 +1381,39 @@ function snap_cmd(rest)
 end
 
 local COLOUR_NAMES = {
-  "aliceblue", "antiquewhite", "aqua", "aquamarine", "azure", "beige", "bisque", "black", "blanchedalmond",
-  "blue", "blueviolet", "brown", "burlywood", "cadetblue", "chartreuse", "chocolate", "coral", "cornflowerblue",
-  "cornsilk", "crimson", "cyan", "darkblue", "darkcyan", "darkgoldenrod", "darkgray", "darkgreen", "darkkhaki",
-  "darkmagenta", "darkolivegreen", "darkorange", "darkorchid", "darkred", "darksalmon", "darkseagreen",
-  "darkslateblue", "darkslategray", "darkturquoise", "darkviolet", "deeppink", "deepskyblue", "dimgray",
-  "dodgerblue", "firebrick", "floralwhite", "forestgreen", "fuchsia", "gainsboro", "ghostwhite", "gold",
-  "goldenrod", "gray", "green", "greenyellow", "honeydew", "hotpink", "indianred", "indigo", "ivory", "khaki",
+  "aliceblue", "antiquewhite", "aqua", "aquamarine", "azure", "beige", "bisque", "black",
+      "blanchedalmond",
+  "blue", "blueviolet", "brown", "burlywood", "cadetblue", "chartreuse", "chocolate", "coral",
+      "cornflowerblue",
+  "cornsilk", "crimson", "cyan", "darkblue", "darkcyan", "darkgoldenrod", "darkgray", "darkgreen",
+      "darkkhaki",
+  "darkmagenta", "darkolivegreen", "darkorange", "darkorchid", "darkred", "darksalmon",
+      "darkseagreen",
+  "darkslateblue", "darkslategray", "darkturquoise", "darkviolet", "deeppink", "deepskyblue",
+      "dimgray",
+  "dodgerblue", "firebrick", "floralwhite", "forestgreen", "fuchsia", "gainsboro", "ghostwhite",
+      "gold",
+  "goldenrod", "gray", "green", "greenyellow", "honeydew", "hotpink", "indianred", "indigo",
+      "ivory", "khaki",
   "lavender", "lavenderblush", "lawngreen", "lemonchiffon", "lightblue", "lightcoral", "lightcyan",
-  "lightgoldenrodyellow", "lightgray", "lightgreen", "lightpink", "lightsalmon", "lightseagreen", "lightskyblue",
-  "lightslategray", "lightsteelblue", "lightyellow", "lime", "limegreen", "linen", "magenta", "maroon",
-  "mediumaquamarine", "mediumblue", "mediumorchid", "mediumpurple", "mediumseagreen", "mediumslateblue",
-  "mediumspringgreen", "mediumturquoise", "mediumvioletred", "midnightblue", "mintcream", "mistyrose",
-  "moccasin", "navajowhite", "navy", "oldlace", "olive", "olivedrab", "orange", "orangered", "orchid",
-  "palegoldenrod", "palegreen", "paleturquoise", "palevioletred", "papayawhip", "peachpuff", "peru", "pink",
-  "plum", "powderblue", "purple", "red", "rosybrown", "royalblue", "saddlebrown", "salmon", "sandybrown",
-  "seagreen", "seashell", "sienna", "silver", "skyblue", "slateblue", "slategray", "snow", "springgreen",
-  "steelblue", "tan", "teal", "thistle", "tomato", "turquoise", "violet", "wheat", "white", "whitesmoke",
+  "lightgoldenrodyellow", "lightgray", "lightgreen", "lightpink", "lightsalmon", "lightseagreen",
+      "lightskyblue",
+  "lightslategray", "lightsteelblue", "lightyellow", "lime", "limegreen", "linen", "magenta",
+      "maroon",
+  "mediumaquamarine", "mediumblue", "mediumorchid", "mediumpurple", "mediumseagreen",
+      "mediumslateblue",
+  "mediumspringgreen", "mediumturquoise", "mediumvioletred", "midnightblue", "mintcream",
+      "mistyrose",
+  "moccasin", "navajowhite", "navy", "oldlace", "olive", "olivedrab", "orange", "orangered",
+      "orchid",
+  "palegoldenrod", "palegreen", "paleturquoise", "palevioletred", "papayawhip", "peachpuff", "peru",
+      "pink",
+  "plum", "powderblue", "purple", "red", "rosybrown", "royalblue", "saddlebrown", "salmon",
+      "sandybrown",
+  "seagreen", "seashell", "sienna", "silver", "skyblue", "slateblue", "slategray", "snow",
+      "springgreen",
+  "steelblue", "tan", "teal", "thistle", "tomato", "turquoise", "violet", "wheat", "white",
+      "whitesmoke",
   "yellow", "yellowgreen",
 }
 
@@ -1240,7 +1438,8 @@ local function print_help()
   local text = GetPluginInfo(GetPluginID(), 3) or ""
   ColourNote("cyan", "", "KeyPadX " .. tostring(GetPluginInfo(GetPluginID(), 19)))
   for line in (text .. "\n"):gmatch("(.-)\r?\n") do
-    if not line:match("^%-%- %[/?%a+%]$") then   -- 1.61: the lines that mark a part the public copy leaves out
+    -- 1.61: the lines that mark a part the public copy leaves out
+    if not line:match("^%-%- %[/?%a+%]$") then
       ColourNote((line:match("^%S.*:$") or line:match("^%u%u%u")) and "cyan" or "silver", "", line)
     end
   end
@@ -1287,7 +1486,8 @@ function kp_cmd(name, line, wildcards, styles)
     ColourNote("cyan", "", "Pad buttons:")
     for _, b in ipairs(get_buttons()) do
       local off = b[2]:sub(1, 1) == "#"
-      ColourNote(off and "gray" or "silver", "", string.format("  %-14s %s", b[1], off and (b[2]:sub(2) .. "  (off)") or b[2]))
+      ColourNote(off and "gray" or "silver", "", string.format("  %-14s %s", b[1], off
+          and (b[2]:sub(2) .. "  (off)") or b[2]))
     end
   elseif opt == "set" then
     set_setting(rest)
@@ -1314,7 +1514,8 @@ end
 
 
 function OnPluginBroadcast(msg, id, name, text)
-  if msg == TWX_RESIZED and id == TW_ID and text == WIN then refresh() end   -- 1.48: wrap to the new width
+  -- 1.48: wrap to the new width
+  if msg == TWX_RESIZED and id == TW_ID and text == WIN then refresh() end
 end
 
 ]]>
