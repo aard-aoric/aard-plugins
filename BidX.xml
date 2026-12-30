@@ -11,11 +11,11 @@
    author="Aoric"
    id="ca5a6908048dad37ebee8987"
    language="Lua"
-   purpose="Clickable auction and marketplace lists and announcements"
+   purpose="Clickable auction/marketplace lists; item details in the main window or a miniwindow"
    save_state="y"
    date_written="2024-10-28 14:24:51"
    requires="5.07"
-   version="2.11"
+   version="2.12"
    >
 
 <description trim="y">
@@ -39,6 +39,14 @@ Commands:
   bx                     repeat the last look command
   bx <amount>            bid <amount> on the item you looked at last, e.g. after
                          'bxm 66144' type 'bx 5000' to send 'lbid 66144 5000'
+  bxwin main|window|both choose where an item's details are shown:
+                           main    in the main window (default)
+                           window  in a TextWindowX miniwindow only
+                           both    in both places
+  bxwin toggle           switch between main and window
+  bxwin clear | close    clear or close the miniwindow
+  bxcap <command>        send a command and show its reply the way item details
+                         are shown (used by the links inside the miniwindow)
   bxhelp | bx help | bx ?   show this help
 
 What gets clickable (automatic):
@@ -46,7 +54,24 @@ What gets clickable (automatic):
   - the item number in live announcements ("Auction: ... is selling ...",
     "has placed a bid ...", "Market: ... has bid ...")
   - the 'You can use 'lbid N' ...' hint lines
+  Lists and announcements always stay in the main window; only the item details
+  (the reply to a click or a bxa/bxr/bxm command) follow the bxwin setting.
+  'bx' and 'bx <amount>' send the plain game command, so their replies stay in
+  the main window.
 
+Item details in the miniwindow:
+  The reply is recognised from its first '+-----+' border line until the next
+  prompt line. Anything that arrives before the box (clan messages, ...) is shown
+  in the main window as usual. The window opens at once showing "Capturing..." and is
+  replaced by the reply when it arrives. The window resizes to fit each item. Customise it
+  with TextWindowX, for example: twin set bidx size 11   (type 'twin' for the
+  list of settings).
+
+Requires: the TextWindowX plugin for the miniwindow (without it, details stay
+in the main window). The bxwin choice is saved between sessions.
+
+Note: settings you change are saved to disk about a second later, so they survive
+an abrupt close of the client.
 ]]>
 </description>
 
@@ -231,6 +256,48 @@ SetVariable("cmd_used_auc_list", "lbid")
   >
   </trigger>
 
+  <trigger
+   group="auction"
+   enabled="y"
+   match="Current bid on this item is * * (*)."
+   send_to="12"
+   sequence="550"
+  >
+  <send>
+-- do something?
+  </send>
+  </trigger>
+
+
+
+
+
+
+  <!--  Item detail capture (only enabled between a click/bx command and the next prompt)  -->
+  <trigger
+   group="auction_detail"
+   name="detail_end"
+   enabled="n"
+   keep_evaluating="y"
+   match="^&lt;.*&gt;\s*$"
+   regexp="y"
+   send_to="12"
+   script="OnDetailEnd"
+   sequence="0"
+  >
+  </trigger>
+
+  <trigger
+   group="auction_detail"
+   name="detail_line"
+   enabled="n"
+   match="*"
+   send_to="12"
+   omit_from_output="y"
+   script="OnDetailLine"
+   sequence="1"
+  >
+  </trigger>
 </triggers>
 
 
@@ -249,6 +316,7 @@ local arg = "%1"
 local cmd = "rbid " .. arg
 Execute(cmd)
 remember_item(cmd)
+StartDetailCapture(cmd)
   </send>
   </alias>
 
@@ -264,6 +332,7 @@ local arg = "%1"
 local cmd = "bid " .. arg
 Execute(cmd)
 remember_item(cmd)
+StartDetailCapture(cmd)
   </send>
   </alias>
 
@@ -279,6 +348,7 @@ local arg = "%1"
 local cmd = "lbid " .. arg
 Execute(cmd)
 remember_item(cmd)
+StartDetailCapture(cmd)
   </send>
   </alias>
 
@@ -292,6 +362,29 @@ remember_item(cmd)
    sequence="200"
   >
   </alias>
+
+  <alias
+   group="auction"
+   match="^bxwin(?:[ ]+(\w+))?$"
+   regexp="y"
+   enabled="y"
+   send_to="12"
+   script="OnBxWin"
+   sequence="200"
+  >
+  </alias>
+
+  <alias
+   group="auction"
+   match="^bxcap[ ]+(.+)$"
+   regexp="y"
+   enabled="y"
+   send_to="12"
+   script="OnBxCap"
+   sequence="200"
+  >
+  </alias>
+
 
   <alias
    group="auction"
@@ -311,6 +404,7 @@ remember_item(cmd)
 <variables>
   <variable name="last_cmd"></variable>
   <variable name="cmd_used_auc_list"></variable>
+  <variable name="my_table"></variable>
 </variables>
 
 
@@ -318,8 +412,45 @@ remember_item(cmd)
 
 <script>
 <![CDATA[
--- old saved variables of 1.x (its list capture is gone)
-for _, k in ipairs({ "start_auc_line", "capture_start" }) do DeleteVariable(k) end
+dofile(GetPluginInfo(GetPluginID(), 20) .. "colored_print.lua")   -- 2.9: messages use the shared printers ("[bidx] ...")
+-- Settings are written to the plugin's state file about a second after they change.
+-- MUSHclient only saves plugin state when it shuts down normally, so after a crash or a forced
+-- quit every setting changed in that session was lost. One timer covers a burst of changes.
+local bx_real_SetVariable = SetVariable
+local bx_save_pending = false
+
+function bx_flush_state()
+  bx_save_pending = false
+  -- guard: never rewrite the state file if some variable has grown huge
+  for name, value in pairs(GetVariableList() or {}) do
+    if type(value) == "string" and #value > 100000 then
+      print_warning("bidx", "variable '" .. name .. "' is " .. #value .. " bytes; state not saved")
+      SetVariable_raw_clear(name)
+      return
+    end
+  end
+  SaveState()
+end
+
+function SetVariable_raw_clear(name)
+  bx_real_SetVariable(name, "")
+end
+
+function SetVariable(name, value)
+  local rc = bx_real_SetVariable(name, value)
+  if not bx_save_pending then
+    bx_save_pending = true
+    DoAfterSpecial(1, "bx_flush_state()", sendto.script)
+  end
+  return rc
+end
+
+
+require "themed_miniwindows"
+require "json"
+-- 2.8: 'bxt' (debug capture of list output) is gone, with its saved variables
+for _, k in ipairs({ "debug_capture", "start_auc_line", "capture_start" }) do DeleteVariable(k) end
+require "ppi"
 
 -- 2.10: writes the line with the item number as a link, keeping all the text around it.
 -- Only the whole number counts ("Num 2" must not link the "2" inside "level 201"); with
@@ -410,10 +541,234 @@ function OnCreateLinkFromList(name, line, wildcards, styles)
   tell_with_link(styles, wildcards.num, cmd .. " " .. wildcards.num)
 end
 
+-- ---------------------------------------------------------------------------
+-- Item detail output.
+-- Lists (bid / rbid / lbid) always print in the main window. When you click a
+-- number in a list (or use bxa / bxr / bxm <num>), the item's detail reply is
+-- shown according to the "output_mode" variable:
+--   main    reply stays in the main window (default)
+--   window  reply is shown in a TextWindowX miniwindow instead
+--   both    reply is shown in both
+-- Change it with:  bxwin main | bxwin window | bxwin both | bxwin toggle
+-- ---------------------------------------------------------------------------
+
+local TEXTWINDOW_ID = "7ec8ab3ef1c712084b430e1e"   -- TextWindowX plugin
+local WINDOW_NAME   = "bidx"
+local DEFAULT_FG    = 12632256                       -- silver
+local CAPTURE_TIMEOUT = 4                            -- seconds, in case no prompt arrives
+
+local textwindow = nil
+-- 2.12: TextWindowX, or nil when it is not installed or is disabled (PPI still hands out a disabled plugin, and calling it
+-- is a Lua error)
+local function tw()
+  if textwindow and GetPluginInfo(TEXTWINDOW_ID, 17) then return textwindow end
+end
+local warned_missing = false
+local detail_active = false
+local detail_id = 0
+local detail_title = ""
+local detail_lines = {}
+local detail_has_text = false
+local detail_started = 0
+local WAIT_FOR_REPLY = 60                           -- seconds; in combat the game answers only after queued commands
+
+function OnPluginListChanged()
+  textwindow = ppi.Load(TEXTWINDOW_ID)
+end
+
+local function get_mode()
+  local mode = GetVariable("output_mode")
+  if mode ~= "window" and mode ~= "both" then
+    return "main"
+  end
+  if not tw() then
+    if not warned_missing then
+      warned_missing = true
+      print_warning("bidx", "TextWindowX is not loaded or is disabled - using main window output.")
+    end
+    return "main"
+  end
+  return mode
+end
+
+
+local function stop_detail_capture()
+  detail_active = false
+  EnableTrigger("detail_line", false)
+  EnableTrigger("detail_end", false)
+end
+
+-- cmd is the command that was just sent to the game, e.g. "lbid 66142"
+function StartDetailCapture(cmd)
+  cmd = tostring(cmd or "")
+  if get_mode() == "main" then return end
+  if not (cmd:match("^%a+ %d+$") or cmd:match("^%a+ %d+ %a+$")) then return end
+
+  detail_id = detail_id + 1
+  detail_active = true
+  detail_title = cmd
+  detail_lines = {}
+  detail_has_text = false
+  EnableTrigger("detail_line", true)
+  EnableTrigger("detail_end", true)
+  -- show the window at once so it is clear that something is happening
+  if tw() then
+    tw().Show(WINDOW_NAME, { title = detail_title, lines = { { { text = "Capturing...", textcolour = DEFAULT_FG, backcolour = 0 } } },
+                                   scroll = "top", refit = true, help = "bx help" })
+  end
+  detail_started = os.time()
+  DoAfterSpecial(CAPTURE_TIMEOUT, "OnDetailTimeout(" .. detail_id .. ")", 12)
+end
+
+local function is_blank(runs)
+  for _, r in ipairs(runs) do
+    if r.text:match("%S") then return false end
+  end
+  return true
+end
+
+local function echo_to_main(runs)
+  for _, r in ipairs(runs) do
+    ColourTell(RGBColourToName(r.textcolour or DEFAULT_FG), RGBColourToName(r.backcolour or 0), r.text)
+  end
+  Note("")
+end
+
+-- detail_has_text becomes true once the item box has started (its top border line).
+-- Anything that arrives before that (clan messages, channels, blank lines...) is not
+-- part of the reply: it is shown in the main window as usual and kept out of the miniwindow.
+function OnDetailLine(name, line, wildcards, styles)
+  if not detail_active then return end
+
+  local runs = {}
+  for _, v in ipairs(styles) do
+    table.insert(runs, { text = v.text, textcolour = v.textcolour, backcolour = v.backcolour })
+  end
+
+  if not detail_has_text then
+    -- detail_line (sequence 1) swallows the line before the "no inventory" trigger can see it
+    if line:match("currently holds no inventory%.%s*$") then
+      table.insert(detail_lines, runs)
+      FinishDetailCapture(detail_id)
+      return
+    end
+    if line:match("^%+%-+%+%s*$") then
+      detail_has_text = true
+    else
+      echo_to_main(runs)
+      return
+    end
+  end
+
+  -- once the box has started only its own lines belong to the reply: box rows (| / +),
+  -- the hint lines and the "Current bid" line. Anything else (combat, channels...) goes to main.
+  if not (line:match("^%s*[|+]") or line:match("^%s*Current ") or line:match("^%s*command '")
+          or line:match("^%s*You can use '") or is_blank(runs)) then
+    echo_to_main(runs)
+    return
+  end
+
+  -- make the "You can use 'lbid N' ..." / "command 'lbid N history' ..." hints clickable
+  if line:find("will show the bidding history", 1, true) or line:find("to check if the auction is still active", 1, true) then
+    local hint_cmd = line:match("'(%w+ %d+[ %w]*)'")
+    if hint_cmd then
+      for _, r in ipairs(runs) do
+        if r.text:find(hint_cmd, 1, true) then
+          r.command = short_command(hint_cmd) or ("bxcap " .. hint_cmd)
+          r.hint = "click the link or type " .. r.command
+        end
+      end
+    end
+  end
+
+  if is_blank(runs) then
+    runs = { { text = " ", textcolour = DEFAULT_FG, backcolour = 0 } }
+  end
+  table.insert(detail_lines, runs)
+
+  -- in "both" mode the line is also shown in the main window
+  if get_mode() == "both" then
+    echo_to_main(runs)
+  end
+end
+
+-- A prompt line marks the end of the reply (ignored until some text was captured,
+-- so a prompt that was already on its way doesn't end the capture too early).
+function OnDetailEnd()
+  if detail_active and detail_has_text then
+    FinishDetailCapture(detail_id)
+  end
+end
+
+-- In a fight the reply can come many rounds after the command: keep waiting while
+-- nothing of it has arrived yet, and only give up after WAIT_FOR_REPLY seconds.
+function OnDetailTimeout(id)
+  if (id ~= detail_id) or (not detail_active) then return end
+  if (not detail_has_text) and (os.time() - detail_started < WAIT_FOR_REPLY) then
+    DoAfterSpecial(CAPTURE_TIMEOUT, "OnDetailTimeout(" .. id .. ")", 12)
+    return
+  end
+  FinishDetailCapture(id)
+end
+
+function FinishDetailCapture(id)
+  if (id ~= detail_id) or (not detail_active) then return end
+  stop_detail_capture()
+
+  local lines = detail_lines
+  detail_lines = {}
+  -- trim blank lines at both ends
+  while #lines > 0 and is_blank(lines[1]) do table.remove(lines, 1) end
+  while #lines > 0 and is_blank(lines[#lines]) do table.remove(lines) end
+  if not tw() then return end
+  if #lines == 0 then
+    -- nothing came back: replace "Capturing..." so the window does not look stuck
+    lines = { { { text = "No reply captured - try the command again.", textcolour = DEFAULT_FG, backcolour = 0 } } }
+  end
+
+  tw().Show(WINDOW_NAME, { title = detail_title, lines = lines, scroll = "top", refit = true, help = "bx help" })
+end
+
+-- bxcap <command>: send a command and show its reply the way item details are shown
+function OnBxCap(name, line, wildcards)
+  local cmd = wildcards[1]
+  Execute(cmd)
+  StartDetailCapture(cmd)
+end
+
+function OnBxWin(name, line, wildcards)
+  local arg = (wildcards[1] or ""):lower()
+  local mode = get_mode()
+
+  if arg == "toggle" then
+    arg = (mode == "main") and "window" or "main"
+  end
+
+  if arg == "main" or arg == "window" or arg == "both" then
+    SetVariable("output_mode", arg)
+    warned_missing = false
+    print_setting("bidx", "item details", arg, true)
+    if arg == "main" then
+      stop_detail_capture()
+      if tw() then tw().Close(WINDOW_NAME) end
+    end
+  elseif arg == "clear" then
+    if tw() then tw().Clear(WINDOW_NAME) end
+  elseif arg == "close" then
+    if tw() then tw().Close(WINDOW_NAME) end
+  else
+    print_status("bidx", "item details currently go to: " .. (mode or "main"))
+    ColourNote("silver", "", "  bxwin main|window|both  choose where item details are shown")
+    ColourNote("silver", "", "  bxwin toggle            switch between main and window")
+    ColourNote("silver", "", "  bxwin clear|close       clear or close the miniwindow")
+    ColourNote("silver", "", "  twin set bidx <key> <value>  change window font/size/etc. (type 'twin')")
+  end
+end
+
 function OnDisplayItemOrAmount(name, line, wildcards, styles)
   local cmd_line = GetVariable("last_cmd") or ""
   if cmd_line == "" then
-    ColourNote("silver", "", "[bidx] no previous item yet (use bxa/bxr/bxm <number> or click an item first)")
+    print_status("bidx", "no previous item yet (use bxa/bxr/bxm <number> or click an item first)")
     return
   end
 
@@ -421,6 +776,7 @@ function OnDisplayItemOrAmount(name, line, wildcards, styles)
     cmd_line = cmd_line .. " " .. wildcards[1]
   end
   Execute(cmd_line)
+  StartDetailCapture(cmd_line) -- plain 'bx' re-shows the item: update the miniwindow too (bxwin)
 end
 
 -- Prints this plugin's help (the text in its <description> block).

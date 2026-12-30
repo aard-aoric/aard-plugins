@@ -16,6 +16,7 @@ announcements clickable, with short commands for looking and bidding:
 | `bxm <num> [amount]` | Aardwolf Marketplace, the same |
 | `bx` | look at the last item again |
 | `bx <amount>` | bid `amount` on the last item you looked at |
+| `bxwin main\|window\|both` | where item details go; the window needs the TextWindowX plugin (`twin set bidx <key> <value>` for font, size, scrolling) |
 | `bx help` | all commands |
 
 2.10 fixes the 1.5 bugs: `bxa/bxr/bxm` with an amount (or anything but a number) raised a Lua error,
@@ -24,6 +25,9 @@ and your own Marketplace items (`*`) were not linked.
 
 2.11: clicking `lbid N` in the Marketplace hint lines ("You can use 'lbid N' ...") now runs `bxm N`,
 so `bx` and `bx <amount>` use that item (before, they kept the item you looked at earlier).
+
+2.12: item details can go to a window of their own (`bxwin window`) when the TextWindowX plugin is
+installed; without it, or with it disabled, they stay in the main window.
 
 ## AreaNotesX
 
