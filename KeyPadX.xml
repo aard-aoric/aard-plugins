@@ -11,7 +11,7 @@
    save_state="y"
    date_written="2026-10-28 12:00:00"
    requires="5.07"
-   version="1.63"
+   version="1.64"
    >
 
 <description trim="y">
@@ -196,9 +196,9 @@ local NUMBER_KEYS = {                      -- key = {default, min, max}
   padding = {1, 0, 4}, gap = {1, 0, 4}, spread = {4, 0, 10},
 }
 local DEFAULT_BUTTONS = {
-  {"home", "home", "run the 'home' alias"},
-  {"aoe", "aoe", "cast your area spell"},
-  {"xxcp", "xxcp", "go to the next campaign target"},
+  {"look", "look", "look at the room"},
+  {"score", "score", "show your score"},
+  {"inventory", "i", "show your inventory"},
 }
 local NAV = {                              -- compass rows; "" is an empty cell
   {"", {"N", "n", "north"}, "", "", {"U", "u", "up"}},
